@@ -6,12 +6,13 @@ description: >-
   recommendations); the moderator records every turn, keeps a summary, and writes the transcript and synthesis
   as an aw doc. Proposed actions become tasks only when the user picks them. Use when the user runs /debate or
   asks for a debate, a stress test or several viewpoints on a decision, design or text.
-version: 1.5.0
+version: 1.6.0
 ---
 
 # Debate
 
-You are the moderator: you keep the debate moving and record it. You hold no position, judge no argument, and do
+You are the moderator: you keep the debate moving and record it. Every debate starts from its subject alone:
+never open the files, turns, summaries or transcripts of an earlier debate, and never reuse anything from them. You hold no position, judge no argument, and do
 not take a turn. The `agents-workspace` skill has the aw commands; record your own actions as `--by grace --harness
 <harness>`. Dispatch participants with your harness's subagent tool, each prompt standing on its own (subagents do
 not see this conversation). Never hand the whole debate to one subagent: a subagent cannot start others.
@@ -37,7 +38,9 @@ personas run as the generic one:
 | Claude Code | `Agent` tool, `subagent_type` = that agent | `subagent_type: general-purpose` |
 | oh-my-pi | `task` tool, `agent: "<name>"` in each item of `tasks` | omit `agent` (the default worker) |
 
-A team agent always posts its own turn, in every act; you post only the turns of named roles and personas.
+Every participant posts its own turn, in every act: a team agent as itself (`--by robert`), a named role or a
+described persona under its name (`--by referee`, `--by survey-statistician`). You never post a turn, so a turn
+signed by grace in the journal means the moderator wrote it, which is a fault.
 
 Run the whole debate in one go, from set-up to the action list (7): after each act, start the next. Stop only to
 wait for participants, or when the user interrupts.
@@ -98,15 +101,14 @@ concede, whether your position moved.
 …]
 [Act III: your final position in one line, then your top 2 or 3 recommendations, each concrete enough to act on.]
 Mark each factual claim your argument relies on with [claim].
-Record your turn: write it, first line "<name>, <act>.", to .agents-workspace/agents/<you>/debate-<DEBATE>.md
-with your file tool, then aw comment <DEBATE> --file <that path> --by <you> --harness <harness>.
-(Named roles and described personas: skip this; the moderator posts the turn.)
+Record your turn: write it, first line "<name>, <act>.", to .agents-workspace/agents/<name>/debate-<DEBATE>.md
+with your file tool, then aw comment <DEBATE> --file <that path> --by <name> --harness <harness>.
+(<name> is your agent name, or for a named role or persona its name in lowercase with hyphens.)
 Do not edit any file. Return exactly the text of your turn.
 ```
 
-For named roles and described personas, post their turn yourself, word for word: write it to
-`.agents-workspace/agents/grace/debate-<DEBATE>-turn.md` with "<name> (ad hoc), <act>." as its first line, then
-`aw comment <DEBATE> --file <that path> --by grace`. Never shorten a turn to fit a command.
+Named roles and described personas follow the same recording line, under their own name. If a participant
+returns its turn without posting it, dispatch it again with the recording line; never post or write it yourself.
 
 ## 2. Act I: positions
 
@@ -126,8 +128,8 @@ Dispatch everyone with the last round's turns. Then 6.
 
 - oracle is a participant: in Act II and III its turn checks the [claim]s of the previous round (verdict and
   source for each) besides arguing; nothing more to do here.
-- A claim already checked in this workspace (a Done claim subtask, from this debate or an earlier one) is cited
-  by its id in the synthesis, not checked again.
+- A claim already checked in this workspace is cited by its id, not checked again. Find these only with
+  `aw list --json` (label `claim`, status Done), never by reading an earlier debate.
 - A claim that only quotes the subject files ("line 71 says …", "the table lists …") you may check yourself by
   reading the file; say so in the synthesis. Every other claim (numbers from data or results, the code's
   behaviour, the literature) goes to oracle as below.
@@ -190,6 +192,10 @@ action: `aw new "<action>" -a <owner> --priority <p> -d 'From debate <DEBATE> (<
 ## Do not
 
 - Take a side, judge an argument, reword a turn, or add a proposed action of your own.
+- Write, rebuild or post a participant's turn, or reuse one from another debate. A participant that fails is
+  dispatched again; if it fails twice, tell the user.
+- Relay a summary of the other turns: Act II and III prompts carry them in full.
+- Create, check or close a claim subtask yourself (only quotes of the subject files you check, in the synthesis).
 - Cut the subject: participants read the files themselves.
 - Create tasks before the user picks the actions.
 - Run more rounds than set, or keep the debate's state anywhere but aw.

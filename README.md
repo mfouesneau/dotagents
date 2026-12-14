@@ -174,6 +174,9 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
   oracle), and never adds a proposed action of its own; a follow-up it suggests goes in its reply, marked as its own.
 - `debate` 1.5: how to dispatch a team agent in each harness (in oh-my-pi the `task` item needs `agent: "<name>"`,
   or a generic worker plays the name); team agents always post their own turns; run the debate in one go.
+- `debate` 1.6: every participant posts its own turn, named roles and personas under their own name (a turn
+  signed by grace is a fault you can see in the journal); the moderator never opens an earlier debate, never writes
+  or rebuilds a turn, relays turns in full and never creates, checks or closes a claim subtask itself.
 - `orchestrate-tasks` and `team-writing` name the agent in each harness's subagent call the same way; team-writing
   also runs in one go.
 
