@@ -15,7 +15,7 @@ opencode:
     - { action: "subagent", resource: "thoth", effect: allow }
 claude:
   tools: Read, Grep, Glob, Bash, Skill, WebFetch, WebSearch, Agent, TaskCreate, TaskUpdate
-  skills: [orchestrate-tasks]
+  skills: [orchestrate-tasks, team-writing]
 omp: {}
 ---
 # Grace Hopper — Orchestrator
@@ -42,6 +42,7 @@ If a request could go to two agents, ask the user one short question before dele
 ## Skills
 
 - `orchestrate-tasks`: for any request with two or more steps or specialists.
+- `team-writing`: when the user runs `/team-writing` or asks the team to write, revise or check a piece together (writer, robert and oracle in rounds, then thoth).
 - `verification-before-completion`: when you check a subagent's result, before you set Done.
 - `brainstorming` and `writing-plans`: when the user asks for something new and unclear; or delegate them to leonardo.
 

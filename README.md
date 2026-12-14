@@ -86,7 +86,7 @@ the default agent. In oh-my-pi they are available to the `task` tool.
 `permissions.yml` holds the rules every agent shares; a persona lists only what it adds. opencode applies the last
 rule that matches, so `build.py` writes them in this order:
 
-1. shared defaults: read and search allowed, edits and shell denied except read-only commands, subagents only
+1. shared defaults: read and search allowed, edits and shell denied except read-only commands (and `cd`), subagents only
    `explore`, browser tools ask, editor tools denied;
 2. the agent's own rules;
 3. shared rules that always win: aw allowed, the agent's own `.agents-workspace/agents/<name>/` and the workspace
@@ -110,6 +110,7 @@ Claude Code subagents get only a tool list (`claude.tools`), without per-path or
 | Skill | Used by |
 |---|---|
 | `orchestrate-tasks` | grace: plan as aw tasks, dispatch, check, record |
+| `team-writing` | grace: the writing loop behind `/team-writing` (writer, robert and oracle in rounds, issues and claims as aw subtasks, thoth, your approval) |
 | `astro-peer-review` | robert: critique framework, checklist, report format |
 | `astro-review-threads` | robert: follow-up reviews, threads, co-author feedback |
 | `astro-writing-reference` | hypatia: drafting modes, units, ADS, macros, referee responses, review loop |
@@ -160,6 +161,14 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 `tools/release.py --check` (run by the tests) fails when a release file is out of date.
 
 ## Changes
+
+### Unreleased
+
+- `team-writing` skill (grace) and the opencode `/team-writing` command: the team writing loop. Existing text is
+  reviewed first; robert's issues and oracle's claims are subtasks of the piece; thoth does a final pass; the user
+  approves.
+- Every agent may `cd` in the shell (opencode): a `cd <dir> && …` chain was denied as a whole; the rest of the
+  chain is still checked.
 
 ### 0.1.1 (2026-12-14)
 

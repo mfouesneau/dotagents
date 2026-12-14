@@ -13,6 +13,8 @@ head:
   - { action: "shell", resource: "*", effect: deny }
   - { action: "shell", resource: "ls *", effect: allow }
   - { action: "shell", resource: "pwd", effect: allow }
+  # cd only moves; the rest of a "cd X && …" chain is still checked against these rules
+  - { action: "shell", resource: "cd *", effect: allow }
   - { action: "shell", resource: "cat *", effect: allow }
   - { action: "shell", resource: "head *", effect: allow }
   - { action: "shell", resource: "tail *", effect: allow }
