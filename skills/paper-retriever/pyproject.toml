@@ -1,0 +1,33 @@
+[project]
+name = "paper-retriever"
+version = "0.1.0"
+description = "OpenCode skill for fetching, searching, and batch-retrieving research papers"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+paper = "paper:main"
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0",
+    "vcrpy>=6.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["fetch_arxiv", "fetch_ads", "fetch_semantic_scholar", "paper"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["lib*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"

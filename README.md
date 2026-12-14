@@ -1,0 +1,168 @@
+# dotagents
+
+Dotfiles for AI agents: one source for the agent team (grace, jarvis, leonardo, hypatia, robert, oracle, maestro,
+thoth), the skills they use and an opencode base config, installed for opencode, Claude Code and oh-my-pi.
+
+```mermaid
+flowchart LR
+    P["personas/&lt;name&gt;.md<br/>prompt + per-harness settings"] --> B[build.py]
+    S["skills/&lt;skill&gt;/"] --> B
+    O["opencode/<br/>base config"] --> B
+    B --> SK["shared skills<br/>~/.agents/skills/"]
+    B --> OC["opencode<br/>~/.config/opencode/agents/<br/>+ base config if you have none"]
+    B --> CC["Claude Code<br/>~/.claude/agents/"]
+    B --> OMP["oh-my-pi<br/>~/.omp/agent/agents/"]
+```
+
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mfouesneau/dotagents/main/install.sh | sh -s -- --dry-run   # look first
+curl -fsSL https://raw.githubusercontent.com/mfouesneau/dotagents/main/install.sh | sh -s -- --with-aw
+```
+
+| Option | Effect |
+|---|---|
+| (none) | shared skills, and the agents for every harness found (its command on PATH or its folder present) |
+| `--opencode`, `--claude-code`, `--omp` | agents only for the harnesses named |
+| `--with-aw` | install [aw](https://github.com/mfouesneau/aw) first, connected to the same harnesses (the agents use it) |
+| `--replace-config` | replace opencode base-config files that differ from `opencode/` (yours are backed up) |
+| `--opencode-dir`, `--claude-dir`, `--omp-dir`, `--skills-dir` | install somewhere else |
+| `--version X` | install release X instead of the one the script pins |
+| `--dry-run` | show what would change, change nothing |
+
+The installer downloads the release archive of the pinned version, checks every file against `SHA256SUMS`, then
+runs `build.py --install`. Needs Python 3.8+ (standard library only) and curl or wget. Safe to run again.
+
+What gets replaced:
+
+- agents and skills it installed before: replaced silently (a skill keeps its `.venv` and `.env`);
+- an agent or skill of the same name that it did not make: moved to `.backup-dotagents-<time>/` beside the folder;
+- the opencode base config (`opencode.jsonc`, `commands/`): written only where the file does not exist; yours is
+  left alone unless `--replace-config`. It is a starting point you then edit.
+
+The base config reads every key from the environment (`{env:NAME}`): set `OMNIROUTE_API_KEY`,
+`OLEAFLY_MCP_TOKEN`, `OSAURUS_API_KEY` and the other providers' keys in your shell. The omniroute model list is not
+in the template: run `/sync-models omniroute` in opencode to fetch it (any provider in
+`model-list-updater/config/providers.json` works the same way). It rewrites only that provider's `models` block, so
+your comments and layout stay.
+
+## From a clone
+
+```bash
+python3 build.py                        # build into build/ only
+python3 build.py --install --dry-run    # what would change
+python3 build.py --install              # install
+python3 build.py --install --harness claude-code omp --opencode-dir /path/to/test-profile
+python3 -m unittest discover tests      # tests
+```
+
+Edit `personas/`, `skills/` and `opencode/`, never the installed copies: the next install overwrites agents and
+skills.
+
+## A persona
+
+```yaml
+---
+name: robert
+description: >-
+  When to use this agent (all harnesses show it).
+opencode:                 # opencode agent settings
+  mode: all
+  permissions: [...]      # only this agent's own rules; permissions.yml adds the shared ones
+claude:                   # Claude Code subagent settings
+  tools: Read, Grep, ...  # leave out for all tools
+  skills: [astro-peer-review]   # preloaded when the subagent starts
+omp: {}                   # oh-my-pi: tools and model, if any
+---
+The prompt, the same in every harness.
+```
+
+In Claude Code the agents are subagents; start a session as grace with `claude --agent grace`. In opencode grace is
+the default agent. In oh-my-pi they are available to the `task` tool.
+
+## Permissions (opencode)
+
+`permissions.yml` holds the rules every agent shares; a persona lists only what it adds. opencode applies the last
+rule that matches, so `build.py` writes them in this order:
+
+1. shared defaults: read and search allowed, edits and shell denied except read-only commands, subagents only
+   `explore`, browser tools ask, editor tools denied;
+2. the agent's own rules;
+3. shared rules that always win: aw allowed, the agent's own `.agents-workspace/agents/<name>/` and the workspace
+   docs and decisions editable, the rest of `.agents-workspace/` (tasks, journal) asks (aw is the normal way; a hand
+   edit is the fallback), `.env` files blocked.
+
+| Agent | Edits | Shell | Launches |
+|---|---|---|---|
+| grace | own folder, workspace docs | read-only + aw | the seven specialists |
+| jarvis | the project | everything; `git push` and `rm` ask, `sudo` denied | general, oracle (browser tools allowed) |
+| leonardo | `*plan*.md`, `docs/` | read-only + aw | oracle |
+| hypatia | the project | `tectonic` + read-only + aw; other commands ask | oracle, robert, thoth |
+| robert, maestro | the project | read-only + aw | oracle |
+| thoth | the project | read-only + aw | nobody |
+| oracle | own folder, workspace docs | read-only + aw; other commands ask | nobody (web search, fetch and browser tools) |
+
+Claude Code subagents get only a tool list (`claude.tools`), without per-path or per-command rules.
+
+## Skills
+
+| Skill | Used by |
+|---|---|
+| `orchestrate-tasks` | grace: plan as aw tasks, dispatch, check, record |
+| `astro-peer-review` | robert: critique framework, checklist, report format |
+| `astro-review-threads` | robert: follow-up reviews, threads, co-author feedback |
+| `astro-writing-reference` | hypatia: drafting modes, units, ADS, macros, referee responses, review loop |
+| `oracle-protocol` | oracle: Seeker / Sentinel protocol, tiers, audit, log |
+| `writing-style-guardrails` | everyone who writes prose; thoth's base contract |
+| `brainstorming` | leonardo, jarvis, grace: find out what is wanted, compare approaches, approved design as an aw doc |
+| `writing-plans` | leonardo, jarvis, grace: the plan as an aw doc, its steps as aw tasks |
+| `verification-before-completion` | jarvis, grace: evidence before saying something works or is done |
+| `diagrams` | everyone: when to draw, Mermaid first, then Graphviz, TikZ or SVG |
+
+| `paper-retriever` | hypatia, oracle, robert: fetch and search papers (arXiv, ADS, Semantic Scholar, DOI) with BibTeX |
+| `tectonic-latex` | hypatia: compile LaTeX with Tectonic |
+| `jupyter-notebook` | jarvis, hypatia: work with `.ipynb` notebooks |
+| `python-env-manager` | jarvis: Python work in isolated environments (uv first) |
+| `humanizer` | writers: remove signs of AI writing from a text |
+| `slidev`, `bento-slides` | slide decks (Slidev, single-file Bento) |
+| `scratchpad` | quick throwaway explorations in `~/scratchpad/`, with `aw init` when a pad needs a workspace |
+| `learn` | `/learn` only: a stateful learning plan for a new topic |
+| `agent-learning` | lessons each agent keeps in `.agents-workspace/agents/<name>/lessons.md` |
+
+`paper-retriever` gets its own virtual environment when installed (`.venv` inside the skill folder, with uv when
+available); its `paper` command is `~/.agents/skills/paper-retriever/.venv/bin/paper`. Put API keys (`ADS_API_KEY`,
+optional `S2_API_KEY`) in your shell environment; a `.env` in the installed folder also works and survives
+reinstalls. Reinstalls also keep a skill's `.venv`.
+
+Skills about opencode itself live in `opencode/skills/` and install into `~/.config/opencode/skills/` (only with
+opencode):
+
+| Skill | For |
+|---|---|
+| `model-list-updater` | `/sync-models <provider>`: fetch a provider's model list into `opencode.jsonc` (comments kept) |
+| `command-creator` | write new opencode slash commands |
+
+Not here: `opencode-skill-creator` is installed and updated by its plugin, which the base config lists (opencode
+loads it at startup and the plugin puts the skill in `~/.config/opencode/skills/`), and `debate_orchestrator` stays
+out until it is reworked.
+
+`brainstorming`, `writing-plans` and `verification-before-completion` are adapted from
+[superpowers](https://github.com/obra/superpowers) (MIT); each folder has its `ORIGIN.md` (source commit and what
+was changed) and `LICENSE.superpowers`. The brainstorming visual companion needs Node.js.
+
+The workspace skill (`agents-workspace`) comes from [aw](https://github.com/mfouesneau/aw), not from here.
+
+## Releasing
+
+Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the version in `build.py` and
+`install.sh`, rewrites `SHA256SUMS`), run the tests, commit, then `git tag vX.Y.Z && git push && git push --tags`.
+`tools/release.py --check` (run by the tests) fails when a release file is out of date.
+
+## Changes
+
+### 0.1.0 (2026-12-14)
+
+First release, from the former agents-config folder: eight agents for opencode, Claude Code and oh-my-pi; 20 shared
+skills; the opencode base config; `install.sh`; harness detection. Agents and skills installed by agents-config are
+recognised as this repo's and updated in place.

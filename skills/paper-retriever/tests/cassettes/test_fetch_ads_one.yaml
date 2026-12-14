@@ -1,0 +1,79 @@
+# TODO: re-record with a real ADS_API_KEY. This is a stub cassette, hand-crafted
+# from the known shape of the ADS search API and the known metadata for
+# Riess et al. 1998, AJ, 116, 1009 (DOI: 10.1086/300499). The body, status, and
+# headers below are a best-effort reconstruction — re-record to validate the
+# exact field names, ordering, and any extra fields the real API returns.
+#
+# Note: the `Authorization: Bearer test-token-xyz` line below is a *placeholder*
+# and is harmless (it is not a real key). On re-record with a real ADS_API_KEY,
+# the new `_scrub_request` hook in tests/conftest.py will automatically strip
+# the `Authorization` request header from the recorded cassette, so no real
+# token will be committed to the repo. The same applies to `x-api-key` (S2)
+# and to the rate-limit response headers.
+#
+# To re-record:
+#   export ADS_API_KEY=<your-token>
+#   cd .opencode/skills/paper-retriever
+#   ./.venv/bin/python -c "
+#   import sys, vcr
+#   sys.path.insert(0, '.')
+#   from fetch_ads import main
+#   my_vcr = vcr.VCR(
+#       cassette_library_dir='tests/cassettes',
+#       record_mode='new_episodes',
+#       match_on=['method', 'scheme', 'host', 'port', 'path', 'query'],
+#   )
+#   with my_vcr.use_cassette('tests/cassettes/test_fetch_ads_one.yaml'):
+#       rc = main(['1998AJ....116.1009R'])
+#       print('rc:', rc)
+#   "
+interactions:
+- request:
+    body: ''
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      Authorization:
+      - Bearer test-token-xyz
+      Connection:
+      - keep-alive
+      Host:
+      - api.adsabs.harvard.edu
+      User-Agent:
+      - paper-retriever/0.1 (https://github.com/example/paper-retriever; mailto:ops@example.org)
+    method: GET
+    uri: https://api.adsabs.harvard.edu/v1/search/query?q=bibcode:1998AJ....116.1009R&fl=bibcode,title,author,year,pubdate,pub,volume,page,issue,doi,eprint,arxiv_class,abstract,adsurl,keyword
+  response:
+    body:
+      string: '{"responseHeader":{"status":0,"QTime":5,"params":{"q":"bibcode:1998AJ....116.1009R","fl":"bibcode,title,author,year,pubdate,pub,volume,page,issue,doi,eprint,arxiv_class,abstract,adsurl,keyword","rows":10}},"response":{"numFound":1,"start":0,"docs":[{"bibcode":"1998AJ....116.1009R","title":["Observational
+        Evidence from Supernovae for an Accelerating Universe and a Cosmological
+        Constant"],"author":["Riess, Adam G","Filippenko, Alexei V","Challis, Peter","Clocchiatti,
+        Alejandro","Diercks, Alan","Garnavich, Peter M","Gilliland, Ronald L","Hogan,
+        Craig J","Jha, Saurabh","Kirshner, Robert P","Leibundgut, Bruno","Phillips,
+        M M","Reiss, David","Schmidt, Brian P","Schommer, Robert A","Smith, R
+        Chris","Spyromilio, Jason","Stubbs, Christopher","Suntzeff, Nicholas B","Tonry,
+        John"],"year":"1998","pubdate":"1998-09-00","pub":"AJ","volume":["116"],"issue":["3"],"page":["1009"],"doi":["10.1086/300499"],"eprint":null,"arxiv_class":null,"abstract":"We
+        present spectral and photometric observations of 10 type Ia supernovae (SNe
+        Ia) at redshifts between 0.16 and 0.62 discovered by the High-z Supernova
+        Search Team (HZT). The luminosity distances to these objects and to 34
+        previously published SNe Ia constrain the cosmological parameters H_0, Omega_M,
+        and Omega_Lambda. The data are consistent with a universe in which the
+        mass density is much less than the critical density (Omega_M ~= 0.2) and
+        the expansion is accelerating (Omega_Lambda not equal 0). The most likely
+        values are Omega_M = 0.24 and Omega_Lambda = 0.72, with a 95% range of
+        0.04-0.45 for Omega_M and 0.61-0.85 for Omega_Lambda. The HST Key Project
+        measurement of H_0 = (68 +/- 2 (random) +/- 5 (systematic)) km/s/Mpc
+        combined with our results implies a flat universe with Omega_M = 0.28
+        and Omega_Lambda = 0.72. The data strongly favor a Lambda-dominated universe
+        with a positive cosmological constant over a flat matter-dominated universe
+        or an open universe with Omega_M = 0.","adsurl":"https://ui.adsabs.harvard.edu/abs/1998AJ....116.1009R","keyword":["Supernovae","Cosmology","Cosmological
+        Parameters","Distance Scale","Hubble Constant"]}]}}'
+    headers:
+      content-type:
+      - application/json; charset=UTF-8
+    status:
+      code: 200
+      message: OK
+version: 1

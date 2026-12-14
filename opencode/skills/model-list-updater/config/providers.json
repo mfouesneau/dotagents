@@ -1,0 +1,52 @@
+{
+  "providers": {
+    "gwdg-ai-academiccloud": {
+      "base_url": "https://chat-ai.academiccloud.de/v1",
+      "env_key": "GWDG_API_KEY",
+      "endpoint": "/models",
+      "name_field": "id",
+      "filter": null,
+      "comment": "GWDG AI Academic Cloud — OpenAI-compatible, no pagination"
+    },
+    "nvidia-nim": {
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "env_key": "NVIDIA_API_KEY",
+      "endpoint": "/models",
+      "name_field": "id",
+      "filter": null,
+      "comment": "NVIDIA NIM — OpenAI-compatible, large catalog (~100+ models)"
+    },
+    "MPIA": {
+      "base_url": "https://ai.mpia.de/api/v1",
+      "env_key": "MPIA_API_KEY",
+      "endpoint": "/models",
+      "name_field": "id",
+      "filter": null,
+      "comment": "MPIA — OpenAI-compatible"
+    },
+    "omniroute": {
+      "base_url": "https://omniroute.orb.local/v1",
+      "env_key": "OMNIROUTE_API_KEY",
+      "endpoint": "/models",
+      "name_field": "id",
+      "filter": "auto/.*",
+      "comment": "OmniRoute - Selfhosted docker service"
+    },
+    "lmstudio-local": {
+      "base_url": "http://127.0.0.1:1234/v1",
+      "env_key": "",
+      "endpoint": "/models",
+      "name_field": "id",
+      "filter": "text-embedding",
+      "comment": "LM Studio on this machine (127.0.0.1:1234), no auth; skips embedding models"
+    },
+    "Osaurus": {
+      "base_url": "http://127.0.0.1:1337/v1",
+      "env_key": "",
+      "endpoint": "/models",
+      "name_field": "id",
+      "filter": null,
+      "comment": "Osaurus - local MLX server on 127.0.0.1:1337, no auth"
+    }
+  }
+}

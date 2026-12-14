@@ -1,0 +1,46 @@
+# opencode permissions shared by every agent. opencode applies the LAST rule that matches, so the order is:
+#   head (defaults) -> the agent's own rules (personas/<name>.md, opencode.permissions) -> tail (always wins).
+# {name} is replaced by the agent's name. Browser tools ask by default; jarvis and oracle allow them.
+head:
+  - { action: "read", resource: "*", effect: allow }
+  - { action: "glob", resource: "*", effect: allow }
+  - { action: "grep", resource: "*", effect: allow }
+  - { action: "question", resource: "*", effect: allow }
+  - { action: "skill", resource: "*", effect: allow }
+  - { action: "webfetch", resource: "*", effect: allow }
+  - { action: "websearch", resource: "*", effect: allow }
+  - { action: "edit", resource: "*", effect: deny }
+  - { action: "shell", resource: "*", effect: deny }
+  - { action: "shell", resource: "ls *", effect: allow }
+  - { action: "shell", resource: "pwd", effect: allow }
+  - { action: "shell", resource: "cat *", effect: allow }
+  - { action: "shell", resource: "head *", effect: allow }
+  - { action: "shell", resource: "tail *", effect: allow }
+  - { action: "shell", resource: "wc *", effect: allow }
+  - { action: "shell", resource: "rg *", effect: allow }
+  - { action: "shell", resource: "grep *", effect: allow }
+  - { action: "shell", resource: "find *", effect: allow }
+  - { action: "shell", resource: "which *", effect: allow }
+  - { action: "shell", resource: "git status *", effect: allow }
+  - { action: "shell", resource: "git diff *", effect: allow }
+  - { action: "shell", resource: "git log *", effect: allow }
+  - { action: "shell", resource: "git show *", effect: allow }
+  - { action: "shell", resource: "git branch *", effect: allow }
+  - { action: "external_directory", resource: "*", effect: ask }
+  - { action: "subagent", resource: "*", effect: deny }
+  - { action: "subagent", resource: "explore", effect: allow }
+  - { action: "chrome-devtools_*", resource: "*", effect: ask }
+  - { action: "browse_*", resource: "*", effect: ask }
+  - { action: "vscode-bridge_*", resource: "*", effect: deny }
+tail:
+  - { action: "shell", resource: "aw *", effect: allow }
+  - { action: "shell", resource: "python3 *aw.py *", effect: allow }
+  - { action: "edit", resource: ".agents-workspace/*", effect: ask }
+  - { action: "edit", resource: ".agents-workspace/backlog/docs/*", effect: allow }
+  - { action: "edit", resource: ".agents-workspace/backlog/decisions/*", effect: allow }
+  - { action: "edit", resource: ".agents-workspace/agents/{name}/*", effect: allow }
+  - { action: "read", resource: "*.env", effect: deny }
+  - { action: "read", resource: "*.env.*", effect: deny }
+  - { action: "read", resource: "*.env.example", effect: allow }
+  - { action: "edit", resource: "*.env", effect: deny }
+  - { action: "edit", resource: "*.env.*", effect: deny }

@@ -1,0 +1,1 @@
+Adapted from obra/superpowers (https://github.com/obra/superpowers), commit 522986d (2026-12-11), MIT licence: see LICENSE.superpowers. Changes for dotagents (2026-12-14): no worktree step; the plan is an aw doc and its tasks are aw tasks; execution by orchestrate-tasks or natively instead of subagent-driven-development / executing-plans.

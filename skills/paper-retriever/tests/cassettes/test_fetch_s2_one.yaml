@@ -1,0 +1,38 @@
+# STUB CASSETTE — hand-constructed from a real S2 API response captured
+# before the S2 rate limit closed (HTTP 429 returned on subsequent attempts).
+# The response body below is a real S2 Graph API response for paperId
+# 204e3073870fae3d05bcbc2f6a8e263d9b72e776 (arXiv:1706.03762, "Attention Is All You Need").
+# To re-record from a fresh S2 session, run:
+#   S2_API_KEY=<key> python3 -c "from fetch_semantic_scholar import main; import vcr; \
+#     vcr.VCR(cassette_library_dir='tests/cassettes', record_mode='new_episodes').use_cassette('tests/cassettes/test_fetch_s2_one.yaml') and main(['ARXIV:1706.03762','--force'])"
+interactions:
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      Connection:
+      - keep-alive
+      Host:
+      - api.semanticscholar.org
+      User-Agent:
+      - paper-retriever/0.1 (https://github.com/example/paper-retriever; mailto:ops@example.org)
+    method: GET
+    uri: https://api.semanticscholar.org/graph/v1/paper/ARXIV:1706.03762?fields=title%2Cauthors%2Cyear%2Cvenue%2Cabstract%2Ctldr%2CexternalIds%2CopenAccessPdf%2Curl%2CpaperId
+  response:
+    body:
+      string: '{"paperId":"204e3073870fae3d05bcbc2f6a8e263d9b72e776","externalIds":{"MAG":"2963403868","DBLP":"journals/corr/VaswaniSPUJGKP17","ArXiv":"1706.03762","CorpusId":13756489},"url":"https://www.semanticscholar.org/paper/204e3073870fae3d05bcbc2f6a8e263d9b72e776","title":"Attention is All you Need","venue":"Neural Information Processing Systems","year":2017,"openAccessPdf":{"url":"","status":null,"license":null,"disclaimer":"Notice: Paper or abstract available at https://arxiv.org/abs/1706.03762, which is subject to the license by the author or copyright owner provided with this content. Please go to the source to verify the license and copyright information for your use."},"tldr":{"model":"tldr@v2.0.0","text":"A new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely is proposed, which generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data."},"authors":[{"authorId":"40348417","name":"Ashish Vaswani"},{"authorId":"1846258","name":"Noam Shazeer"},{"authorId":"3877127","name":"Niki Parmar"},{"authorId":"39328010","name":"Jakob Uszkoreit"},{"authorId":"145024664","name":"Llion Jones"},{"authorId":"19177000","name":"Aidan N. Gomez"},{"authorId":"40527594","name":"Lukasz Kaiser"},{"authorId":"3443442","name":"I. Polosukhin"}],"abstract":"The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data."}'
+    headers:
+      content-type:
+      - application/json
+      content-length:
+      - '2548'
+      date:
+      - Fri, 05 Jun 2026 14:18:00 GMT
+    status:
+      code: 200
+      message: OK
+  recorded_at: Fri, 05 Jun 2026 14:18:00 GMT
+version: 1
