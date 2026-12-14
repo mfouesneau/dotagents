@@ -34,9 +34,31 @@ class TestBuild(Home):
     def test_every_persona_for_every_harness(self):
         files = build.build()
         names = {p.stem for p in (ROOT / "personas").glob("*.md") if not p.name.startswith("_")}
-        self.assertEqual(set(files), {(h, n) for h in build.HARNESSES for n in names})
+        agents = {k: v for k, v in files.items() if k[1].startswith("agents/")}
+        self.assertEqual(set(agents), {(h, "agents/%s.md" % n) for h in build.HARNESSES for n in names})
         self.assertTrue(all(build.MARK in text for text in files.values()))
-        self.assertTrue(all("## Shell commands" in text for text in files.values()))  # personas/_shared.md
+        self.assertTrue(all("## Shell commands" in text for text in agents.values()))  # personas/_shared.md
+
+    def test_commands_for_every_harness(self):
+        files = build.build()
+        names = {p.stem for p in (ROOT / "commands").glob("*.md")}
+        for h in build.HARNESSES:
+            for n in names:
+                text = files[(h, "commands/%s.md" % n)]
+                self.assertIn("$ARGUMENTS", text)
+                self.assertEqual("agent: grace" in text, h == "opencode" and n == "team-writing")
+
+    def test_commands_installed_and_updated(self):
+        for d in (".claude", ".omp", ".config/opencode"):
+            (self.home / d).mkdir(parents=True)
+        self.run_build()
+        for path in (".claude/commands", ".omp/agent/commands", ".config/opencode/commands"):
+            self.assertTrue((self.home / path / "team-writing.md").exists(), path)
+        cmd = self.home / ".claude/commands/team-writing.md"
+        cmd.write_text(cmd.read_text() + "\nold version\n")  # ours, outdated: replaced without a backup
+        self.run_build()
+        self.assertNotIn("old version", cmd.read_text())
+        self.assertEqual(list(self.home.rglob(".backup-dotagents-*")), [])
 
     def test_no_harness_found_installs_skills_only(self):
         out = self.run_build()

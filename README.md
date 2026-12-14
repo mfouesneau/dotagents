@@ -7,11 +7,12 @@ thoth), the skills they use and an opencode base config, installed for opencode,
 flowchart LR
     P["personas/&lt;name&gt;.md<br/>prompt + per-harness settings"] --> B[build.py]
     S["skills/&lt;skill&gt;/"] --> B
+    CM["commands/&lt;name&gt;.md<br/>slash commands"] --> B
     O["opencode/<br/>base config"] --> B
     B --> SK["shared skills<br/>~/.agents/skills/"]
-    B --> OC["opencode<br/>~/.config/opencode/agents/<br/>+ base config if you have none"]
-    B --> CC["Claude Code<br/>~/.claude/agents/"]
-    B --> OMP["oh-my-pi<br/>~/.omp/agent/agents/"]
+    B --> OC["opencode<br/>~/.config/opencode/agents/, commands/<br/>+ base config if you have none"]
+    B --> CC["Claude Code<br/>~/.claude/agents/, commands/"]
+    B --> OMP["oh-my-pi<br/>~/.omp/agent/agents/, commands/"]
 ```
 
 ## Install
@@ -162,6 +163,13 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 `tools/release.py --check` (run by the tests) fails when a release file is out of date.
 
 ## Changes
+
+### Unreleased
+
+- `/team-writing` for Claude Code and oh-my-pi too. Slash commands have their own source folder, `commands/`
+  (one body, settings per harness), and are written for every harness found, updated on each install like the
+  agents. In Claude Code and oh-my-pi the command runs in the current session, which orchestrates and records as
+  grace; opencode runs it as grace.
 
 ### 0.2.0 (2026-12-14)
 

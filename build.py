@@ -6,7 +6,8 @@
     python3 build.py --install             install skills, agents and the opencode base config
 
 Sources: personas/<name>.md (frontmatter: name, description, per-harness settings; body: the prompt in every
-harness; personas/_shared.md is appended to every prompt), permissions.yml (opencode rules shared by every agent), skills/<skill>/ (installed to the shared skills
+harness; personas/_shared.md is appended to every prompt), commands/<name>.md (slash commands, written for every
+harness), permissions.yml (opencode rules shared by every agent), skills/<skill>/ (installed to the shared skills
 folder that opencode, oh-my-pi and Codex read; Claude Code reads it through the link `aw install` makes) and
 opencode/ (the opencode base config: opencode.jsonc and commands; opencode/skills/ holds the skills about opencode
 itself, installed like the shared skills into <opencode-dir>/skills/).
@@ -16,6 +17,7 @@ Targets (override with the options):
     opencode     <--opencode-dir, default ~/.config/opencode>/agents/<name>.md and the base config
     claude-code  <--claude-dir, default ~/.claude>/agents/<name>.md
     omp          <--omp-dir, default ~/.omp/agent>/agents/<name>.md
+    commands     <harness folder>/commands/<name>.md for each harness above
 Without --harness, agents go to every harness found on this machine (its command on PATH or its folder present).
 
 Replacing: agents and skills this script wrote (they carry MARK / SKILL_MARK) are replaced silently; anything else is
@@ -35,7 +37,7 @@ from pathlib import Path
 
 import re
 
-VERSION = "0.2.0"  # set by tools/release.py
+VERSION = "0.3.0"  # set by tools/release.py
 
 
 def _scalar(text):
@@ -205,16 +207,47 @@ def omp_agent(fm, body):
 MAKERS = {"opencode": opencode_agent, "claude-code": claude_agent, "omp": omp_agent}
 
 
+def load_commands():
+    """commands/<name>.md: frontmatter (description, argument-hint, per-harness settings) + the prompt."""
+    out = []
+    for path in sorted((ROOT / "commands").glob("*.md")) if (ROOT / "commands").is_dir() else []:
+        _, head, body = path.read_text(encoding="utf-8").split("---\n", 2)
+        fm = parse_frontmatter(head, path)
+        fm["name"] = path.stem
+        out.append((fm, body.lstrip("\n")))
+    return out
+
+
+def command_note(name):
+    return "<!-- %s: edit commands/%s.md in the dotagents repo, then run build.py -->\n\n" % (MARK, name)
+
+
+def command(h, fm, body):
+    """The same slash command for each harness: opencode can run it as a given agent; Claude Code and oh-my-pi run
+    it in the current session."""
+    own = fm.get({"claude-code": "claude"}.get(h, h)) or {}
+    head = "description: %s\n" % json.dumps(" ".join(str(fm["description"]).split()))
+    if fm.get("argument-hint"):
+        head += "argument-hint: %s\n" % json.dumps(str(fm["argument-hint"]))
+    if h == "opencode" and own.get("agent"):
+        head += "agent: %s\n" % own["agent"]
+    return "---\n" + head + "---\n\n" + command_note(fm["name"]) + body
+
+
 def build():
+    """Every generated file, keyed by (harness, path under the harness folder)."""
     files = {}
     for fm, body in load_personas():
         for h in HARNESSES:
-            files[(h, fm["name"])] = MAKERS[h](fm, body)
+            files[(h, "agents/%s.md" % fm["name"])] = MAKERS[h](fm, body)
+    for fm, body in load_commands():
+        for h in HARNESSES:
+            files[(h, "commands/%s.md" % fm["name"])] = command(h, fm, body)
     out = ROOT / "build"
     if out.exists():
         shutil.rmtree(out)
-    for (h, name), text in files.items():
-        p = out / h / "agents" / ("%s.md" % name)
+    for (h, rel), text in files.items():
+        p = out / h / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8")
     return files
@@ -275,14 +308,14 @@ def config_changes(args):
 
 def install(files, args):
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    targets = {"opencode": Path(args.opencode_dir).expanduser() / "agents",
-               "claude-code": Path(args.claude_dir).expanduser() / "agents",
-               "omp": Path(args.omp_dir).expanduser() / "agents"}
+    targets = {"opencode": Path(args.opencode_dir).expanduser(),
+               "claude-code": Path(args.claude_dir).expanduser(),
+               "omp": Path(args.omp_dir).expanduser()}
     plan = []
-    for (h, name), text in sorted(files.items()):
+    for (h, rel), text in sorted(files.items()):
         if h not in args.harness:
             continue
-        dest = targets[h] / ("%s.md" % name)
+        dest = targets[h] / rel
         if dest.exists() and dest.read_text(encoding="utf-8", errors="replace") == text:
             continue
         foreign = dest.exists() and not any(m in dest.read_text(encoding="utf-8", errors="replace")
@@ -367,7 +400,9 @@ def main(argv=None):
     ap.add_argument("--skills-dir", default="~/.agents/skills")
     args = ap.parse_args(argv)
     files = build()
-    print("built %d agents for %s in build/" % (len(files) // len(HARNESSES), ", ".join(HARNESSES)))
+    agents = sum(1 for _, rel in files if rel.startswith("agents/")) // len(HARNESSES)
+    commands = sum(1 for _, rel in files if rel.startswith("commands/")) // len(HARNESSES)
+    print("built %d agents and %d commands for %s in build/" % (agents, commands, ", ".join(HARNESSES)))
     if args.install:
         if args.harness is None:
             args.harness = detect_harnesses(args)
