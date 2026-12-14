@@ -9,7 +9,7 @@
 set -eu
 
 DA_REPO="mfouesneau/dotagents"
-DA_PINNED="0.5.0"   # the release this script installs by default (kept in step by tools/release.py)
+DA_PINNED="0.6.0"   # the release this script installs by default (kept in step by tools/release.py)
 
 usage() {
     cat <<USAGE
