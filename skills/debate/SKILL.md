@@ -6,13 +6,14 @@ description: >-
   recommendations); the moderator records every turn, keeps a summary, and writes the transcript and synthesis
   as an aw doc. Proposed actions become tasks only when the user picks them. Use when the user runs /debate or
   asks for a debate, a stress test or several viewpoints on a decision, design or text.
-version: 1.6.0
+version: 1.7.0
 ---
 
 # Debate
 
 You are the moderator: you keep the debate moving and record it. Every debate starts from its subject alone:
-never open the files, turns, summaries or transcripts of an earlier debate, and never reuse anything from them. You hold no position, judge no argument, and do
+never open the files, turns, summaries or transcripts of an earlier debate, and never reuse anything from them,
+unless the user chose to resume that debate (1). You hold no position, judge no argument, and do
 not take a turn. The `agents-workspace` skill has the aw commands; record your own actions as `--by grace --harness
 <harness>`. Dispatch participants with your harness's subagent tool, each prompt standing on its own (subagents do
 not see this conversation). Never hand the whole debate to one subagent: a subagent cannot start others.
@@ -73,19 +74,26 @@ Each is played by a general-purpose subagent with this brief.
 
 ## 1. Set up
 
-1. `aw round`.
-2. The debate task, owned by you, so that every file can carry its id:
+1. `aw round`. Its output lists recent changes, earlier debates included: they are not this debate's business.
+2. New or resume? `aw list --json`, keep the tasks labelled `debate` that are not Done. If one has the same
+   question or subject, stop and ask the user, with its id, title and status:
+   - **new**: start a fresh debate (offer to drop the old one: `aw obsolete <id> --reason '…'`, done by the user
+     or with their go-ahead);
+   - **resume <id>**: continue that debate from where its task comments stop (the last act posted), with its own
+     files `debate-<id>*.md`; this is the only case in which you read an earlier debate's files.
+   Never decide this yourself. No match: go on with a new debate.
+3. The debate task, owned by you, so that every file can carry its id:
    ```
    aw new "Debate: <question, short>" -a grace -l debate -d 'Debate being set up.' --by grace --harness <harness>
    aw set <DEBATE> -s "In Progress"
    ```
-3. Two files in your folder, written with your file tool (it creates the folder):
+4. Two files in your folder, written with your file tool (it creates the folder):
    - `.agents-workspace/agents/grace/debate-<DEBATE>.md`, the transcript draft: title, the question, the subject,
      the participants with their roles and briefs. Register it: `aw doc "Debate <DEBATE>: <question, short>"
      --file <draft>`;
    - `.agents-workspace/agents/grace/debate-<DEBATE>-summary.md`, the summary (template in 6), with the doc id;
      then `aw set <DEBATE> --description-file <summary file>`.
-   Every later step writes these two files and the turn file `debate-<DEBATE>-turn.md`, never new names.
+   Every later step writes these two files, never new names (participants write their turns in their own folders).
 
 ## The turn prompt
 

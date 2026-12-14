@@ -177,6 +177,8 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 - `debate` 1.6: every participant posts its own turn, named roles and personas under their own name (a turn
   signed by grace is a fault you can see in the journal); the moderator never opens an earlier debate, never writes
   or rebuilds a turn, relays turns in full and never creates, checks or closes a claim subtask itself.
+- `debate` 1.7: when an unfinished debate has the same question or subject, the moderator asks the user: new or
+  resume <id>. It never decides alone; only a resume reads the earlier debate's files.
 - `orchestrate-tasks` and `team-writing` name the agent in each harness's subagent call the same way; team-writing
   also runs in one go.
 
