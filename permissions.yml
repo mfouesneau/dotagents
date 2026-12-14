@@ -70,6 +70,12 @@ tail:
   - { action: "edit", resource: "*/.agents-workspace/backlog/decisions/*", effect: allow }
   - { action: "edit", resource: ".agents-workspace/agents/{name}/*", effect: allow }
   - { action: "edit", resource: "*/.agents-workspace/agents/{name}/*", effect: allow }
+  # mkdir -p of the agent's own workspace folder (or below it), by either path; no ".." to climb out of it
+  - { action: "shell", resource: "mkdir -p .agents-workspace/agents/{name}", effect: allow }
+  - { action: "shell", resource: "mkdir -p .agents-workspace/agents/{name}/*", effect: allow }
+  - { action: "shell", resource: "mkdir -p */.agents-workspace/agents/{name}", effect: allow }
+  - { action: "shell", resource: "mkdir -p */.agents-workspace/agents/{name}/*", effect: allow }
+  - { action: "shell", resource: "mkdir *..*", effect: deny }
   - { action: "read", resource: "*.env", effect: deny }
   - { action: "read", resource: "*.env.*", effect: deny }
   - { action: "read", resource: "*.env.example", effect: allow }

@@ -164,6 +164,13 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 
 ## Changes
 
+### 0.5.0 (2026-12-14)
+- Every agent may `mkdir -p` its own workspace folder (`.agents-workspace/agents/<name>`, either path; no `..`).
+- `debate` 1.2: the task is created first, so the draft, summary and turn files all carry its id
+  (`debate-TASK-27.md`), and two debates never share a draft.
+- Shared rules: `--by`/`--harness` only on aw commands that change something (`aw show --by …` was an error).
+- `debate` 1.3: a claim already checked in the workspace is cited by its id, not checked again.
+
 ### 0.4.0 (2026-12-14)
 - The frontmatter reader in `build.py` accepts a `# comment` after any value, inline `{ … }` and `[ … ]` rules
   included, and names the file and line when a value cannot be read.

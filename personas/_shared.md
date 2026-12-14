@@ -9,10 +9,12 @@ helpers such as `echo "==="` or `printf` as separators, and never wrap a command
 already in that folder. Independent commands go as separate calls in the same turn.
 
 Create and change files with your file tools (write, edit), not the shell: they create missing folders
-themselves, and `mkdir`, `touch`, `cp` or `mv` are denied to agents whose shell is read-only.
+themselves. `touch`, `cp`, `mv` and most `mkdir` are denied to agents whose shell is read-only; only
+`mkdir -p .agents-workspace/agents/<your name>[/…]` is allowed to everyone.
 
-Every `aw` command you run takes `--by <your name> --harness <opencode | claude-code | omp>` (the harness you run
-in), unless the command already sets them: the journal records who changed what, and where.
+Every `aw` command that changes something (`new`, `set`, `comment`, `obsolete`, `doc`, `decision`, `round`) takes
+`--by <your name> --harness <opencode | claude-code | omp>` (the harness you run in): the journal records who
+changed what, and where. Commands that only read (`show`, `list`, `board`, `journal`, `check`) take neither.
 
 Text you give `aw` (a comment, a description, a message) goes in single quotes: `aw comment TASK-3 'text' --by …`.
 Inside single quotes nothing is substituted, so Markdown code spans and `$` are safe and line breaks are kept;

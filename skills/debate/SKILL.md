@@ -6,7 +6,7 @@ description: >-
   recommendations); the moderator records every turn, keeps a summary, and writes the transcript and synthesis
   as an aw doc. Proposed actions become tasks only when the user picks them. Use when the user runs /debate or
   asks for a debate, a stress test or several viewpoints on a decision, design or text.
-version: 1.1.0
+version: 1.3.0
 ---
 
 # Debate
@@ -55,17 +55,18 @@ Each is played by a general-purpose subagent with this brief.
 ## 1. Set up
 
 1. `aw round`.
-2. The debate task, owned by you, with the summary as its description (template in 6). Keep the summary in
-   `.agents-workspace/agents/grace/debate-<DEBATE>-summary.md` (before the task exists: `debate-new-summary.md`),
-   written with your file tool:
+2. The debate task, owned by you, so that every file can carry its id:
    ```
-   aw new "Debate: <question, short>" -a grace -l debate --description-file <summary file>
+   aw new "Debate: <question, short>" -a grace -l debate -d 'Debate being set up.' --by grace --harness <harness>
    aw set <DEBATE> -s "In Progress"
    ```
-3. The transcript, kept as a draft in your folder `.agents-workspace/agents/grace/debate-<DEBATE>.md` (write it
-   with your file tool, which creates the folder; no `mkdir`): title, the
-   question, the subject, the participants with their roles and briefs. Register it: `aw doc "Debate <DEBATE>:
-   <question, short>" --file <draft>`; note the doc id in the description.
+3. Two files in your folder, written with your file tool (it creates the folder):
+   - `.agents-workspace/agents/grace/debate-<DEBATE>.md`, the transcript draft: title, the question, the subject,
+     the participants with their roles and briefs. Register it: `aw doc "Debate <DEBATE>: <question, short>"
+     --file <draft>`;
+   - `.agents-workspace/agents/grace/debate-<DEBATE>-summary.md`, the summary (template in 6), with the doc id;
+     then `aw set <DEBATE> --description-file <summary file>`.
+   Every later step writes these two files and the turn file `debate-<DEBATE>-turn.md`, never new names.
 
 ## The turn prompt
 
@@ -109,7 +110,10 @@ Dispatch everyone with the last round's turns. Then 6.
 
 - oracle is a participant: in Act II and III its turn checks the [claim]s of the previous round (verdict and
   source for each) besides arguing; nothing more to do here.
-- oracle is not a participant: list the [claim]s the synthesis will rely on (not every claim), one subtask each:
+- A claim already checked in this workspace (a Done claim subtask, from this debate or an earlier one) is cited
+  by its id in the synthesis, not checked again.
+- oracle is not a participant: list the other [claim]s the synthesis will rely on (not every claim), one subtask
+  each:
   ```
   aw new "Claim: <few words>" -p <DEBATE> -a oracle -l claim -d 'Claim from the debate.
   **Said by**: <name>, <act>
