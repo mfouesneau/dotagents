@@ -2,16 +2,20 @@
 """Keep the release files in step.
 
     python3 tools/release.py           rewrite what is out of date
-    python3 tools/release.py 0.2.0     set a new version first (build.py VERSION), then rewrite
+    python3 tools/release.py 0.2.0     set a new version first (build.py VERSION, the README changelog's
+                                       "### Unreleased" heading becomes "### 0.2.0 (<today>)"), then rewrite
     python3 tools/release.py --check   exit 1 and list what is out of date (the tests run this)
 
 Kept in step: the version pinned in install.sh (= VERSION in build.py) and SHA256SUMS, the checksums of every file
 in the repo (git ls-files: tracked and new, not ignored), which install.sh checks after downloading a release.
 
-To release: add the version's section to the README changelog, run `python3 tools/release.py X.Y.Z`, run the
-tests, commit, then `git tag vX.Y.Z && git push && git push --tags`. install.sh downloads the tag's archive.
+To release: write the changes under "### Unreleased" in the README changelog as you go, run
+`python3 tools/release.py X.Y.Z` (it names that section and refuses when the version has no changelog entry), run
+the tests, commit, then `git tag vX.Y.Z && git push && git push --tags`. install.sh downloads the tag's archive.
+--check also fails when the current version has no changelog section.
 """
 
+import datetime as dt
 import hashlib
 import re
 import subprocess
@@ -37,6 +41,15 @@ def repo_files():
     return sorted(f for f in files if f != "SHA256SUMS" and (ROOT / f).is_file())
 
 
+def changelog(text, version, day):
+    """README text with "### Unreleased" named after the version; None when the version would have no entry."""
+    if re.search(r"(?m)^### %s \(" % re.escape(version), text):
+        return text  # already named (a re-run)
+    if not re.search(r"(?m)^### Unreleased\s*$", text):
+        return None
+    return re.sub(r"(?m)^### Unreleased\s*$", "### %s (%s)" % (version, day), text, count=1)
+
+
 def wanted():
     install = (ROOT / "install.sh").read_text(encoding="utf-8")
     files = {"install.sh": re.sub(r'(?m)^DA_PINNED="[^"]*"', 'DA_PINNED="%s"' % version(), install, count=1)}
@@ -54,6 +67,11 @@ def main(argv):
     if new:
         if check or not re.match(r"^\d+\.\d+\.\d+$", new[0]):
             sys.exit("usage: release.py [X.Y.Z] | --check")
+        readme = ROOT / "README.md"
+        named = changelog(readme.read_text(encoding="utf-8"), new[0], dt.date.today().isoformat())
+        if named is None:
+            sys.exit("README.md has no \"### Unreleased\" section for %s: write the changes there first" % new[0])
+        readme.write_text(named, encoding="utf-8")
         build = ROOT / "build.py"
         build.write_text(re.sub(r'(?m)^VERSION = "[^"]*"', 'VERSION = "%s"' % new[0],
                                 build.read_text(encoding="utf-8"), count=1), encoding="utf-8")
@@ -65,6 +83,9 @@ def main(argv):
         stale.append(rel)
         if not check:
             path.write_text(text, encoding="utf-8")
+    if check and not re.search(r"(?m)^### %s \(" % re.escape(version()),
+                               (ROOT / "README.md").read_text(encoding="utf-8")):
+        stale.append("README.md (no changelog section for %s)" % version())
     if check:
         if stale:
             print("out of date (run python3 tools/release.py): " + ", ".join(stale))

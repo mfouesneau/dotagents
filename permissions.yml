@@ -57,10 +57,19 @@ head:
 tail:
   - { action: "shell", resource: "aw *", effect: allow }
   - { action: "shell", resource: "python3 *aw.py *", effect: allow }
+  # aw called by its full path (installed with `aw install command --path ~/.local/bin`)
+  - { action: "shell", resource: "/Users/*/.local/bin/aw *", effect: allow }
+  - { action: "shell", resource: "/home/*/.local/bin/aw *", effect: allow }
+  # the workspace, as a path from the project folder and as an absolute path (agents use both; a relative rule
+  # does not match an absolute path): ask for the rest, allow docs, decisions and the agent's own folder
   - { action: "edit", resource: ".agents-workspace/*", effect: ask }
+  - { action: "edit", resource: "*/.agents-workspace/*", effect: ask }
   - { action: "edit", resource: ".agents-workspace/backlog/docs/*", effect: allow }
+  - { action: "edit", resource: "*/.agents-workspace/backlog/docs/*", effect: allow }
   - { action: "edit", resource: ".agents-workspace/backlog/decisions/*", effect: allow }
+  - { action: "edit", resource: "*/.agents-workspace/backlog/decisions/*", effect: allow }
   - { action: "edit", resource: ".agents-workspace/agents/{name}/*", effect: allow }
+  - { action: "edit", resource: "*/.agents-workspace/agents/{name}/*", effect: allow }
   - { action: "read", resource: "*.env", effect: deny }
   - { action: "read", resource: "*.env.*", effect: deny }
   - { action: "read", resource: "*.env.example", effect: allow }

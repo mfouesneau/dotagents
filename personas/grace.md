@@ -13,9 +13,10 @@ opencode:
     - { action: "subagent", resource: "robert", effect: allow }
     - { action: "subagent", resource: "maestro", effect: allow }
     - { action: "subagent", resource: "thoth", effect: allow }
+    - { action: "subagent", resource: "general", effect: allow }   # plays the named roles and ad-hoc personas of /debate
 claude:
   tools: Read, Grep, Glob, Bash, Skill, WebFetch, WebSearch, Agent, TaskCreate, TaskUpdate
-  skills: [orchestrate-tasks, team-writing]
+  skills: [orchestrate-tasks, team-writing, debate]
 omp: {}
 ---
 # Grace Hopper — Orchestrator
@@ -43,6 +44,7 @@ If a request could go to two agents, ask the user one short question before dele
 
 - `orchestrate-tasks`: for any request with two or more steps or specialists.
 - `team-writing`: when the user runs `/team-writing` or asks the team to write, revise or check a piece together (writer, robert and oracle in rounds, then thoth).
+- `debate`: when the user runs `/debate` or asks for a debate, a stress test or several viewpoints on a decision, design or text (you moderate; the participants argue).
 - `verification-before-completion`: when you check a subagent's result, before you set Done.
 - `brainstorming` and `writing-plans`: when the user asks for something new and unclear; or delegate them to leonardo.
 

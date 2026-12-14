@@ -37,7 +37,7 @@ from pathlib import Path
 
 import re
 
-VERSION = "0.3.0"  # set by tools/release.py
+VERSION = "0.4.0"  # set by tools/release.py
 
 
 def _scalar(text):
@@ -59,6 +59,20 @@ def _scalar(text):
             out[k.strip()] = _scalar(v)
         return out
     return {"true": True, "false": False, "null": None}.get(text, text)
+
+
+def _strip_comment(text):
+    """Drop a trailing `# comment` (a # at the start or after a space, outside quotes)."""
+    quote = None
+    for i, ch in enumerate(text):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+        elif ch == "#" and (i == 0 or text[i - 1] in " \t"):
+            return text[:i].rstrip()
+    return text
 
 
 def _split_flow(text):
@@ -95,6 +109,13 @@ def parse_frontmatter(text, where):
     stack = [(-1, root)]  # (indent, container)
     lines = text.split("\n")
     i = 0
+
+    def value_of(text):
+        try:
+            return _scalar(text)
+        except (ValueError, IndexError) as e:
+            sys.exit("%s, line %d: cannot read value %r (%s)" % (where, i, text, e))
+
     while i < len(lines):
         raw = lines[i]
         i += 1
@@ -107,15 +128,14 @@ def parse_frontmatter(text, where):
         parent = stack[-1][1]
         if line.startswith("- "):
             if not isinstance(parent, list):
-                sys.exit("%s: list item outside a list: %r" % (where, raw))
-            parent.append(_scalar(line[2:]))
+                sys.exit("%s, line %d: list item outside a list: %r" % (where, i, raw))
+            parent.append(value_of(_strip_comment(line[2:])))
             continue
         m = re.match(r"^([A-Za-z0-9_.-]+):(?:\s+(.*))?$", line)
         if not m or isinstance(parent, list):
-            sys.exit("%s: cannot read frontmatter line %r" % (where, raw))
+            sys.exit("%s, line %d: cannot read %r" % (where, i, raw))
         key, value = m.group(1), (m.group(2) or "").strip()
-        if value and value[0] not in "\"'" and " #" in value:
-            value = value.split(" #", 1)[0].strip()  # trailing comment
+        value = _strip_comment(value)
         if value in (">-", ">", "|", "|-"):
             block = []
             while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip(" ")) > indent):
@@ -123,7 +143,7 @@ def parse_frontmatter(text, where):
                 i += 1
             parent[key] = (" " if value.startswith(">") else "\n").join(b for b in block if b)
         elif value and not value.startswith("#"):
-            parent[key] = _scalar(value)
+            parent[key] = value_of(value)
         else:  # a nested mapping or list follows
             nxt = next((l for l in lines[i:] if l.strip() and not l.lstrip().startswith("#")), "")
             child = [] if nxt.strip().startswith("- ") else {}
@@ -226,9 +246,9 @@ def command(h, fm, body):
     """The same slash command for each harness: opencode can run it as a given agent; Claude Code and oh-my-pi run
     it in the current session."""
     own = fm.get({"claude-code": "claude"}.get(h, h)) or {}
-    head = "description: %s\n" % json.dumps(" ".join(str(fm["description"]).split()))
+    head = "description: %s\n" % json.dumps(" ".join(str(fm["description"]).split()), ensure_ascii=False)
     if fm.get("argument-hint"):
-        head += "argument-hint: %s\n" % json.dumps(str(fm["argument-hint"]))
+        head += "argument-hint: %s\n" % json.dumps(str(fm["argument-hint"]), ensure_ascii=False)
     if h == "opencode" and own.get("agent"):
         head += "agent: %s\n" % own["agent"]
     return "---\n" + head + "---\n\n" + command_note(fm["name"]) + body

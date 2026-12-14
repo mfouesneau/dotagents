@@ -5,7 +5,7 @@ description: >-
   reviews and oracle fact-checks in parallel, round after round until nothing is open, then thoth does a final pass
   and the user approves once. Every review issue and every claim is an aw subtask of the piece. Use when the user
   runs /team-writing or asks the team to write, revise or check a piece together. For grace.
-version: 0.3.0
+version: 0.4.0
 ---
 
 # Team writing
@@ -48,11 +48,11 @@ flowchart TD
    ```
    aw new "Team writing: <file>[#section]" -a grace -l team-writing \
      --ac "Every subtask of this task (its issues and claims) is Done" --ac "Thoth final pass done" \
-     -d "Team writing piece.
+     -d 'Team writing piece.
    **Brief**: <brief>
    **Writer**: <writer>; reviewers robert (issues) and oracle (claims); final pass thoth
    **Rounds**: <N>
-   **Start**: <commit>"
+   **Start**: <commit>'
    aw set <PIECE> -s "In Progress"
    ```
 
@@ -81,8 +81,8 @@ never start with a heading or a list.
 
 **Progress on the piece.** Comment on `<PIECE>` when each phase starts and ends, one or two lines, so the user can
 follow from the piece alone, for example:
-`aw comment <PIECE> "Round 2 review started: robert (issues .7, .8), oracle (claims .13 to .15)."` and
-`aw comment <PIECE> "Round 2 review done: 3 accepted, 1 reopened, 2 new (.16, .17)."`
+`aw comment <PIECE> 'Round 2 review started: robert (issues .7, .8), oracle (claims .13 to .15).'` and
+`aw comment <PIECE> 'Round 2 review done: 3 accepted, 1 reopened, 2 new (.16, .17).'`
 
 ### 2a. Review: robert and oracle, in parallel
 
@@ -92,9 +92,9 @@ fact: a number, a result, a citation, a property of the code or data, a statemen
 subtask per claim, no judgement:
 
 ```
-aw new "Claim: <few words>" -p <PIECE> -a oracle -l claim,round-<k> -d "Claim to check.
+aw new "Claim: <few words>" -p <PIECE> -a oracle -l claim,round-<k> -d 'Claim to check.
 **Where**: <file>, section <heading>
-**Text**: \"<the sentence, quoted>\""
+**Text**: "<the sentence, quoted>"'
 ```
 
 Then dispatch both in the same turn.
@@ -106,16 +106,16 @@ missing) with your astro-peer-review framework. Issues are aw subtasks, not a re
 Write every description and comment with one field per line, starting with a plain sentence.
 1. Answers to judge (assigned to you, To Do, label issue): <ids>. For each: aw set <id> -s "In Progress"
    --by robert, read the writer's comment and the text, then
-   - accepted: aw set <id> -s Done -m "<why>" --by robert
-   - not resolved: aw comment <id> "Not resolved.
+   - accepted: aw set <id> -s Done -m '<why>' --by robert
+   - not resolved: aw comment <id> 'Not resolved.
      **Why**: <…>
-     **Still needed**: <…>" --by robert, then aw set <id> -a <writer> -s "To Do" --by robert
+     **Still needed**: <…>' --by robert, then aw set <id> -a <writer> -s "To Do" --by robert
 2. New issues, one subtask each, only what matters:
    aw new "<issue in a few words>" -p <PIECE> -a <writer> -l issue,round-<k> --priority high|medium|low \
-     -d "Review issue.
-   **Where**: <section>, \"<quoted words>\"
+     -d 'Review issue.
+   **Where**: <section>, "<quoted words>"
    **Problem**: <…>
-   **Suggested change**: <…>" --by robert
+   **Suggested change**: <…>' --by robert
    Same question as an open item: comment on that item instead of opening a new one.
 Do not edit the file. Return: counts (accepted, reopened, new) and the new ids.
 ```
@@ -127,10 +127,10 @@ Claims to check (assigned to you, To Do, label claim): <ids>. For each: aw set <
 writer answered, judge the answer too). Check against the sources it depends on: project files (data,
 results, code), references, the literature. Write every comment with one field per line, starting with a
 plain sentence.
-- Supported: aw set <id> -s Done -m "Supported. Source: <file and line, or reference>" --by oracle
-- Wrong, not supported, or cannot be checked: aw comment <id> "Claim <wrong | not supported | not checkable>.
+- Supported: aw set <id> -s Done -m 'Supported. Source: <file and line, or reference>' --by oracle
+- Wrong, not supported, or cannot be checked: aw comment <id> 'Claim <wrong | not supported | not checkable>.
   **Source**: <file and line, or reference; or the source that is missing>
-  **Source says**: <…>" --by oracle, then
+  **Source says**: <…>' --by oracle, then
   aw set <id> -a <writer> -s "To Do" --priority <high if wrong, medium otherwise> --by oracle
 Do not edit the file. Return: one line per claim (id, verdict, source).
 ```
@@ -154,8 +154,8 @@ Piece: <PIECE> <file>[#section]. Round <k> of <N>. Brief: <brief>.
 Write directly in the file[, inside section "<section>" only]. Follow writing-style-guardrails.
 Items for you (assigned to you, To Do): <ids, or "none (first draft)">. Read each: aw show <id>.
 For each: aw set <id> -s "In Progress" --by <you>, then change the text or argue that it should stay, then
-  aw comment <id> "<Changed. | Kept.>
-  **New text**: \"<the new sentence, quoted>\"   (or **Why it stays**: <…>)" --by <you>
+  aw comment <id> '<Changed. | Kept.>
+  **New text**: "<the new sentence, quoted>"   (or **Why it stays**: <…>)' --by <you>
   aw set <id> -a <robert for an issue, oracle for a claim> -s "To Do" --by <you>
 Do not create or close items. Do not commit.
 Return: the items you handled (one line each) and any section you rewrote.
@@ -173,10 +173,12 @@ After the last round, every item still open goes to the user, whether the writer
    **Writer**: <last answer; or "not seen: raised in the last review">
    **Reviewer**: <last reason>
    ```
-   then `aw set <id> -s "Help Needed" -m "decide: <the question>"`.
-3. One comment on the piece that lists what needs the user, highest priority first (high, medium, low, none):
+   then `aw set <id> -s "Help Needed" -m 'decide: <the question>'`.
+3. One comment on the piece that lists what needs the user, highest priority first (high, medium, low, none).
+   Write it to `.agents-workspace/agents/grace/decisions-<PIECE>.md` with your file tool, then
+   `aw comment <PIECE> --file <that path> --by grace`:
    ```
-   aw comment <PIECE> "Your decision is needed on <n> items; round limit (<N>) reached.
+   Your decision is needed on <n> items; round limit (<N>) reached.
    Answer each, then tell grace: continue <PIECE>.
 
    **1. <the question in plain words>** (<priority>; <ids>)
@@ -184,13 +186,13 @@ After the last round, every item still open goes to the user, whether the writer
    - Writer: <position, or not seen>
    - Reviewer: <position>
    - Options: (a) <option>: <what happens next>; (b) <option>: <what happens next>
-   - Answer: aw comment <id> \"<a or b, and any note>\" --by user
+   - Answer: aw comment <id> '<a or b, and any note>' --by user
 
    **2. …**
 
-   Done so far: <rounds run>; <n> items accepted, <n> merged as duplicates." --by grace
+   Done so far: <rounds run>; <n> items accepted, <n> merged as duplicates.
    ```
-4. `aw set <PIECE> -s "Help Needed" -m "<n> decisions listed in the last comment"`, and give the same list in
+4. `aw set <PIECE> -s "Help Needed" -m '<n> decisions listed in the last comment'`, and give the same list in
    your reply.
 
 When the user asks to continue: read their answers (comments on the items, or items they set Done), reassign the
@@ -202,8 +204,8 @@ whatever the round limit. Items still open after it go back to the user the same
 ```
 Piece: <PIECE> <file>[#section]. Final pass: apply writing-style-guardrails and any journal or house rules the
 brief names, directly in the file. Change wording only, never a number, claim, citation or meaning.
-Record: aw comment <PIECE> "Thoth final pass.
-**Changes**: <kinds of change and how many>" --by thoth. Do not commit.
+Record: aw comment <PIECE> 'Thoth final pass.
+**Changes**: <kinds of change and how many>' --by thoth. Do not commit.
 Return: the kinds of change and how many.
 ```
 
@@ -213,10 +215,10 @@ Check that no number or citation changed (`git diff` on the thoth pass), then ti
 ## 5. The user approves
 
 ```
-aw set <PIECE> -s "Help Needed" --summary "Team writing done.
+aw set <PIECE> -s "Help Needed" --summary 'Team writing done.
 **Rounds**: <n>
 **Items**: <n> issues, <n> claims; <n> accepted, <n> decided by you, <n> merged
-**Change**: git diff <start> -- <file>" -m "ready for your approval"
+**Change**: git diff <start> -- <file>' -m 'ready for your approval'
 ```
 
 Reply to the user: the result, rounds used, items by kind and outcome, and how to see the change (the diff

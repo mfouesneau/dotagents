@@ -1,0 +1,168 @@
+---
+name: debate
+description: >-
+  Moderate a structured debate about a question, a document or both: each participant (team agents, named roles,
+  or personas described on request) argues as its own subagent through three acts (positions, rebuttal rounds,
+  recommendations); the moderator records every turn, keeps a summary, and writes the transcript and synthesis
+  as an aw doc. Proposed actions become tasks only when the user picks them. Use when the user runs /debate or
+  asks for a debate, a stress test or several viewpoints on a decision, design or text.
+version: 1.1.0
+---
+
+# Debate
+
+You are the moderator: you keep the debate moving and record it. You hold no position, judge no argument, and do
+not take a turn. The `agents-workspace` skill has the aw commands; record your own actions as `--by grace --harness
+<harness>`. Dispatch participants with your harness's subagent tool, each prompt standing on its own (subagents do
+not see this conversation). Never hand the whole debate to one subagent: a subagent cannot start others.
+
+```mermaid
+flowchart LR
+  S["1. set up"] --> A1["2. Act I: positions<br/>(all in parallel)"]
+  A1 --> A2["3. Act II × N: rebuttals<br/>(you relay the last round)"]
+  A2 --> A3["4. Act III: recommendations"]
+  A3 --> F["5. facts checked"]
+  F --> Y["6. synthesis, doc"]
+  Y --> P["7. the user picks actions"]
+```
+
+## Input
+
+`/debate "<question>" [--on <file> …] [--with <participants>] [--rounds N]` or `/debate <file> [--with …] [--rounds N]`
+
+- Subject: a question, files, or both. Files only: the question is "What are the strongest objections to this,
+  and what should change?". Neither: ask.
+- Participants (`--with`, comma-separated), 2 to 5; default `maestro,jarvis,robert`. Each is one of:
+  - a team agent: `maestro` (explainer), `jarvis` (technical expert), `robert` (critic), `hypatia` (scientist and
+    writer), `leonardo` (architect), `oracle` (fact-checker, see 5);
+  - a named role below;
+  - a description in quotes, for example `"a survey statistician"`: write its brief yourself (role, bias, what it
+    pushes on, two lines) and show it in the transcript.
+- Rounds: Act II rebuttal rounds, 2 by default.
+
+### Named roles
+
+Each is played by a general-purpose subagent with this brief.
+
+| Name | Brief |
+|---|---|
+| `skeptic` | Assumes it will fail. Asks for the evidence behind every claim, looks for the case that breaks it, and concedes only to evidence. |
+| `referee` | A journal referee. Judges novelty, rigour and what is missing; asks what a reader cannot check; separates fatal flaws from fixable ones. |
+| `newcomer` | A capable reader new to the topic. Says where they got lost, which terms are undefined, and what they would need to act on it. |
+| `user` | The person who has to use or run the result. Cares about effort, failure modes, defaults and what happens on a bad day. |
+| `advocate` | Argues against the emerging consensus, whatever it is, with the strongest case the other side would make. |
+
+## 1. Set up
+
+1. `aw round`.
+2. The debate task, owned by you, with the summary as its description (template in 6). Keep the summary in
+   `.agents-workspace/agents/grace/debate-<DEBATE>-summary.md` (before the task exists: `debate-new-summary.md`),
+   written with your file tool:
+   ```
+   aw new "Debate: <question, short>" -a grace -l debate --description-file <summary file>
+   aw set <DEBATE> -s "In Progress"
+   ```
+3. The transcript, kept as a draft in your folder `.agents-workspace/agents/grace/debate-<DEBATE>.md` (write it
+   with your file tool, which creates the folder; no `mkdir`): title, the
+   question, the subject, the participants with their roles and briefs. Register it: `aw doc "Debate <DEBATE>:
+   <question, short>" --file <draft>`; note the doc id in the description.
+
+## The turn prompt
+
+Every turn, every act. Limits: Act I 200 words, Act II 150, Act III 150.
+
+```
+Debate <DEBATE>: "<question>". Subject: <files, read them in full yourself | question only>.
+<Act I: state your position | Act II, round r of N | Act III: recommendations>.
+You are <name>, <role>. [Brief: <brief>.] Argue from that view; disagree where you disagree.
+[Act II: the other participants' last turns follow. Answer them directly: what you contest and why, what you
+concede, whether your position moved.
+<name>: <turn>
+…]
+[Act III: your final position in one line, then your top 2 or 3 recommendations, each concrete enough to act on.]
+Mark each factual claim your argument relies on with [claim].
+Record your turn: write it, first line "<name>, <act>.", to .agents-workspace/agents/<you>/debate-<DEBATE>.md
+with your file tool, then aw comment <DEBATE> --file <that path> --by <you> --harness <harness>.
+(Named roles and described personas: skip this; the moderator posts the turn.)
+Do not edit any file. Return exactly the text of your turn.
+```
+
+For named roles and described personas, post their turn yourself, word for word: write it to
+`.agents-workspace/agents/grace/debate-<DEBATE>-turn.md` with "<name> (ad hoc), <act>." as its first line, then
+`aw comment <DEBATE> --file <that path> --by grace`. Never shorten a turn to fit a command.
+
+## 2. Act I: positions
+
+Dispatch every participant in the same turn; they do not see each other's positions yet. Then 6 (summary and doc).
+
+## 3. Act II: rebuttals (rounds 1 to N)
+
+Each round, dispatch everyone in parallel with the others' turns from the previous round (Act I for round 1),
+in full. Then 6. Stop early when a round adds nothing new (every participant restates its position); say so in the
+summary.
+
+## 4. Act III: recommendations
+
+Dispatch everyone with the last round's turns. Then 6.
+
+## 5. Facts
+
+- oracle is a participant: in Act II and III its turn checks the [claim]s of the previous round (verdict and
+  source for each) besides arguing; nothing more to do here.
+- oracle is not a participant: list the [claim]s the synthesis will rely on (not every claim), one subtask each:
+  ```
+  aw new "Claim: <few words>" -p <DEBATE> -a oracle -l claim -d 'Claim from the debate.
+  **Said by**: <name>, <act>
+  **Text**: "<the claim>"'
+  ```
+  and dispatch oracle with their ids: check each against its sources; supported: `aw set <id> -s Done -m
+  'Supported. Source: <…>' --by oracle`; otherwise a comment with **Source** and **Source says**, then
+  `aw set <id> -s "Help Needed" --by oracle`. Claims that fail do not go into the synthesis as agreed.
+
+## 6. Summary, doc, synthesis
+
+After each act, rewrite the summary file and the description from it (`aw set <DEBATE> --description-file
+<summary file>`), one field per line, the first line plain:
+
+```
+Debate <in progress (Act II, round 1 of 2) | done>.
+**Question**: <…>
+**Subject**: <files, or question only>
+**Participants**: <name> (<role>), …
+**Positions**: <name>: <one line> / <name>: <one line> / …
+**Agreed so far**: <…>
+**Disputed**: <…>
+**Proposed actions**: <none yet | numbered, from the synthesis>
+**Transcript**: <doc id>
+```
+
+and append the act to the draft (`## Act <…>`, one `### <name>` per turn, the turns word for word as posted),
+then `aw doc <doc id> --file <draft> -m 'Act <…>'`. Comment on the task when each act starts and ends, one line.
+
+After Acts III and 5, the synthesis goes at the end of the draft and the doc:
+
+```
+## Synthesis
+**Answer**: <the debate's answer to the question, or "no agreement">
+**Agreed**: <points every participant accepts, with who raised them>
+**Disputed**: <each open point: the positions side by side, who holds which>
+**Facts**: <claims checked: supported, not supported (oracle's verdicts)>
+**Proposed actions**:
+1. <action> (suggested owner, priority high|medium|low; raised by <name>)
+2. …
+```
+
+## 7. The user picks actions
+
+Set the description to "Debate done." with the final positions and the numbered actions, then
+`aw set <DEBATE> -s "Help Needed" -m 'pick the actions to keep: answer with their numbers'`, and give the same
+list in your reply. Create nothing yet. When the user answers (a comment or in chat), create one task per picked
+action: `aw new "<action>" -a <owner> --priority <p> -d 'From debate <DEBATE> (<doc id>), action <n>.
+**Why**: <…>'`. Then comment the task ids on the debate and set it Done with a summary.
+
+## Do not
+
+- Take a side, judge an argument, or reword a turn.
+- Cut the subject: participants read the files themselves.
+- Create tasks before the user picks the actions.
+- Run more rounds than set, or keep the debate's state anywhere but aw.

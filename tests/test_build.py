@@ -46,7 +46,7 @@ class TestBuild(Home):
             for n in names:
                 text = files[(h, "commands/%s.md" % n)]
                 self.assertIn("$ARGUMENTS", text)
-                self.assertEqual("agent: grace" in text, h == "opencode" and n == "team-writing")
+                self.assertEqual("agent: grace" in text, h == "opencode")
 
     def test_commands_installed_and_updated(self):
         for d in (".claude", ".omp", ".config/opencode"):
@@ -133,6 +133,25 @@ class TestBuild(Home):
                 self.assertTrue("{env:" in line or "placeholder" in line, line)
 
 
+class TestFrontmatter(unittest.TestCase):
+    def test_comments_after_any_value(self):
+        fm = build.parse_frontmatter(
+            'a: 1  # one\n'
+            'b: "x # not a comment"  # but this is\n'
+            'rules:\n'
+            '  - { action: "shell", resource: "cd *", effect: allow }   # trailing\n'
+            '  - [1, 2]  # trailing\n'
+            'c: d#e\n', "test")
+        self.assertEqual(fm, {"a": "1", "b": "x # not a comment",
+                              "rules": [{"action": "shell", "resource": "cd *", "effect": "allow"}, ["1", "2"]],
+                              "c": "d#e"})
+
+    def test_unreadable_value_names_the_line(self):
+        with self.assertRaises(SystemExit) as cm:
+            build.parse_frontmatter('a: 1\nb: "unclosed\n', "personas/x.md")
+        self.assertIn("personas/x.md, line 2", str(cm.exception))
+
+
 class TestJsonc(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(ROOT / "opencode/skills/model-list-updater/scripts"))
@@ -160,6 +179,15 @@ class TestJsonc(unittest.TestCase):
 
 
 class TestRelease(unittest.TestCase):
+    def test_changelog_named_on_release(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import release
+        text = "## Changes\n\n### Unreleased\n\n- a\n\n### 0.1.0 (2026-01-01)\n"
+        self.assertIn("### 0.2.0 (2026-02-02)\n", release.changelog(text, "0.2.0", "2026-02-02"))
+        named = release.changelog(text, "0.2.0", "2026-02-02")
+        self.assertEqual(release.changelog(named, "0.2.0", "2026-03-03"), named)  # re-run: unchanged
+        self.assertIsNone(release.changelog("### 0.1.0 (2026-01-01)\n", "0.2.0", "2026-02-02"))  # no entry
+
     def test_release_files_up_to_date(self):
         r = subprocess.run([sys.executable, str(ROOT / "tools/release.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

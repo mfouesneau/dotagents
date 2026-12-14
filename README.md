@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/mfouesneau/dotagents/main/install.s
 | `--version X` | install release X instead of the one the script pins |
 | `--dry-run` | show what would change, change nothing |
 
-The installer downloads the release archive of the pinned version, checks every file against `SHA256SUMS`, then
+The agents need aw 1.5.0 or later (`--with-aw` installs the current one). The installer downloads the release archive of the pinned version, checks every file against `SHA256SUMS`, then
 runs `build.py --install`. Needs Python 3.8+ (standard library only) and curl or wget. Safe to run again.
 
 What gets replaced:
@@ -113,6 +113,7 @@ Claude Code subagents get only a tool list (`claude.tools`), without per-path or
 |---|---|
 | `orchestrate-tasks` | grace: plan as aw tasks, dispatch, check, record |
 | `team-writing` | grace: the writing loop behind `/team-writing` (writer, robert and oracle in rounds, issues and claims as aw subtasks, thoth, your approval) |
+| `debate` | grace: the moderator behind `/debate` (team agents, named roles or described personas argue in three acts; transcript, synthesis and proposed actions as an aw doc) |
 | `astro-peer-review` | robert: critique framework, checklist, report format |
 | `astro-review-threads` | robert: follow-up reviews, threads, co-author feedback |
 | `astro-writing-reference` | hypatia: drafting modes, units, ADS, macros, referee responses, review loop |
@@ -147,8 +148,7 @@ opencode):
 | `command-creator` | write new opencode slash commands |
 
 Not here: `opencode-skill-creator` is installed and updated by its plugin, which the base config lists (opencode
-loads it at startup and the plugin puts the skill in `~/.config/opencode/skills/`), and `debate_orchestrator` stays
-out until it is reworked.
+loads it at startup and the plugin puts the skill in `~/.config/opencode/skills/`). `debate_orchestrator` was replaced by the `debate` skill.
 
 `brainstorming`, `writing-plans` and `verification-before-completion` are adapted from
 [superpowers](https://github.com/obra/superpowers) (MIT); each folder has its `ORIGIN.md` (source commit and what
@@ -163,6 +163,30 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 `tools/release.py --check` (run by the tests) fails when a release file is out of date.
 
 ## Changes
+
+### 0.4.0 (2026-12-14)
+- The frontmatter reader in `build.py` accepts a `# comment` after any value, inline `{ … }` and `[ … ]` rules
+  included, and names the file and line when a value cannot be read.
+- `debate` skill and `/debate` for every harness, replacing `debate_orchestrator`: a question, files or both;
+  participants are team agents (default maestro, jarvis, robert), named roles (skeptic, referee, newcomer, user,
+  advocate) or personas described on request, each its own subagent; positions, N rebuttal rounds,
+  recommendations. Each turn is a comment by its author, the task description is the moderator's running summary,
+  the transcript and synthesis are an aw doc, and proposed actions become tasks only when the user picks them.
+  grace may start the `general` subagent (opencode) for named roles and described personas.
+- `personas/_shared.md`: files and folders are made with the file tools, not `mkdir`/`touch`/`cp`/`mv` (denied to
+  agents with a read-only shell; the file tools create folders themselves).
+- `personas/_shared.md`: every `aw` command carries `--by` and `--harness` (opencode does not pass the harness to
+  shell commands, so the journal said `unknown`).
+- Fewer permission prompts around aw: agents run `aw` by name and never `cd` to the project (shared rules); the
+  full-path forms `/Users/*/.local/bin/aw` and `/home/*/.local/bin/aw` are allowed; the opencode base config's
+  baseline allows `aw` for opencode's built-in agents and the `general` subagent.
+- Agents may write to their own workspace folder, the workspace docs and decisions by absolute path too (only the
+  path from the project folder matched before, so grace could not write its debate draft); the same for leonardo's
+  `docs/`.
+- Text for aw goes in single quotes, or in a file for long text (`aw comment --file`, `--description-file`,
+  aw 1.5.0): a comment with a Markdown code span in double quotes was denied, because the shell runs backticks.
+  The team-writing and debate templates follow this; debate turns are posted from a file, word for word. Needs
+  aw 1.5.0 or later.
 
 ### 0.3.0 (2026-12-14)
 

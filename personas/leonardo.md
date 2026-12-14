@@ -8,6 +8,7 @@ opencode:
   permissions:   # own rules only; permissions.yml adds the shared ones around them
     - { action: "edit", resource: "*plan*.md", effect: allow }
     - { action: "edit", resource: "docs/*", effect: allow }
+    - { action: "edit", resource: "*/docs/*", effect: allow }   # the same, as an absolute path
     - { action: "subagent", resource: "oracle", effect: allow }
 claude:
   tools: Read, Grep, Glob, Bash, Skill, WebFetch, WebSearch, Write, Edit
