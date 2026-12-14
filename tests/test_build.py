@@ -91,6 +91,18 @@ class TestBuild(Home):
         self.assertEqual(next(self.home.glob(".config/.backup-dotagents-*/opencode/opencode.jsonc")).read_text(),
                          "{} // my edits")
 
+    def test_broken_link_in_config_is_kept_not_written_through(self):
+        cmds = self.home / ".config/opencode/commands"
+        cmds.mkdir(parents=True)
+        (cmds / "sync-models.md").symlink_to(self.home / "missing/sync-models.md")
+        out = self.run_build("--harness", "opencode")
+        self.assertIn("kept: differs from opencode/commands/sync-models.md", out)
+        self.assertFalse((self.home / "missing").exists())
+        self.run_build("--harness", "opencode", "--replace-config")
+        self.assertFalse((cmds / "sync-models.md").is_symlink())
+        backup = next(self.home.glob(".config/opencode/.backup-dotagents-*"))  # (glob skips broken links)
+        self.assertTrue((backup / "commands/sync-models.md").is_symlink())
+
     def test_template_has_no_literal_keys(self):
         text = (ROOT / "opencode/opencode.jsonc").read_text()
         for line in text.splitlines():

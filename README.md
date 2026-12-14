@@ -161,6 +161,11 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 
 ## Changes
 
+### 0.1.1 (2026-12-14)
+
+An opencode base-config file that is a link, even a broken one, now counts as yours: it is kept, or with
+`--replace-config` moved to the backup, and never written through.
+
 ### 0.1.0 (2026-12-14)
 
 First release, from the former agents-config folder: eight agents for opencode, Claude Code and oh-my-pi; 20 shared

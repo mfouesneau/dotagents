@@ -35,7 +35,7 @@ from pathlib import Path
 
 import re
 
-VERSION = "0.1.0"  # set by tools/release.py
+VERSION = "0.1.1"  # set by tools/release.py
 
 
 def _scalar(text):
@@ -259,10 +259,10 @@ def config_changes(args):
     for src in sorted(p for p in src_dir.rglob("*") if p.is_file() and "__pycache__" not in p.parts
                       and p.relative_to(src_dir).parts[0] != "skills"):  # opencode/skills/ install as skills
         dest = dest_dir / src.relative_to(src_dir)
-        if not dest.exists():
+        if not dest.exists() and not dest.is_symlink():
             plan.append((src, dest, False, "%-11s %s  (base config)" % ("config", dest)))
-        elif dest.read_bytes() == src.read_bytes():
-            continue
+        elif not dest.is_symlink() and dest.read_bytes() == src.read_bytes():
+            continue  # a link (even a broken one) is yours: kept, or moved to the backup, never written through
         elif args.replace_config:
             plan.append((src, dest, True, "%-11s %s  (replaces your version: backed up)" % ("config", dest)))
         else:
