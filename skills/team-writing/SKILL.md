@@ -5,14 +5,16 @@ description: >-
   reviews and oracle fact-checks in parallel, round after round until nothing is open, then thoth does a final pass
   and the user approves once. Every review issue and every claim is an aw subtask of the piece. Use when the user
   runs /team-writing or asks the team to write, revise or check a piece together. For grace.
-version: 0.4.0
+version: 0.5.0
 ---
 
 # Team writing
 
 You run the loop; you do not write, review or check the text yourself. The `agents-workspace` skill has the aw
 commands; every one takes `--by grace --harness <harness>`. Dispatch with your harness's subagent tool, as in
-`orchestrate-tasks` (prompts that stand on their own: subagents do not see this conversation).
+`orchestrate-tasks`: each agent as itself (in oh-my-pi, `agent: "<name>"` in each `task` item), with prompts that
+stand on their own, since subagents do not see this conversation. Run the loop in one go, from set-up to the user's
+approval; stop only to wait for agents or for the user.
 
 ```mermaid
 flowchart TD

@@ -170,6 +170,12 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
   (`debate-TASK-27.md`), and two debates never share a draft.
 - Shared rules: `--by`/`--harness` only on aw commands that change something (`aw show --by …` was an error).
 - `debate` 1.3: a claim already checked in the workspace is cited by its id, not checked again.
+- `debate` 1.4: the moderator may check claims that only quote the subject files itself (others still go to
+  oracle), and never adds a proposed action of its own; a follow-up it suggests goes in its reply, marked as its own.
+- `debate` 1.5: how to dispatch a team agent in each harness (in oh-my-pi the `task` item needs `agent: "<name>"`,
+  or a generic worker plays the name); team agents always post their own turns; run the debate in one go.
+- `orchestrate-tasks` and `team-writing` name the agent in each harness's subagent call the same way; team-writing
+  also runs in one go.
 
 ### 0.4.0 (2026-12-14)
 - The frontmatter reader in `build.py` accepts a `# comment` after any value, inline `{ … }` and `[ … ]` rules

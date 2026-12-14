@@ -43,9 +43,10 @@ aw new "<goal in a few words>" -a <owner> --ac "<check 1>" --ac "<check 2>" [-p 
 
 ## 3. Dispatch
 
-For each task whose dependencies are Done, call your harness's subagent tool (`subagent` in opencode, `Agent` in
-Claude Code, the equivalent elsewhere) with the owner and a prompt that stands on its own; subagents do not see this
-conversation:
+For each task whose dependencies are Done, call your harness's subagent tool with the owner as the agent
+(`subagent` in opencode; `Agent` with `subagent_type: <owner>` in Claude Code; `task` with `agent: "<owner>"` in each
+item of `tasks` in oh-my-pi, where leaving it out starts a generic worker instead) and a prompt that stands on its
+own; subagents do not see this conversation:
 
 ```
 Task: <TASK-ID> <title>

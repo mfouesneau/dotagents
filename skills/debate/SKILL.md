@@ -6,7 +6,7 @@ description: >-
   recommendations); the moderator records every turn, keeps a summary, and writes the transcript and synthesis
   as an aw doc. Proposed actions become tasks only when the user picks them. Use when the user runs /debate or
   asks for a debate, a stress test or several viewpoints on a decision, design or text.
-version: 1.3.0
+version: 1.5.0
 ---
 
 # Debate
@@ -25,6 +25,22 @@ flowchart LR
   F --> Y["6. synthesis, doc"]
   Y --> P["7. the user picks actions"]
 ```
+
+## Dispatching participants
+
+Each team agent runs as that agent, never as a generic worker playing its name; named roles and described
+personas run as the generic one:
+
+| Harness | Team agent (`robert`, `jarvis`, …) | Named role or described persona |
+|---|---|---|
+| opencode | subagent tool with that agent | the `general` subagent |
+| Claude Code | `Agent` tool, `subagent_type` = that agent | `subagent_type: general-purpose` |
+| oh-my-pi | `task` tool, `agent: "<name>"` in each item of `tasks` | omit `agent` (the default worker) |
+
+A team agent always posts its own turn, in every act; you post only the turns of named roles and personas.
+
+Run the whole debate in one go, from set-up to the action list (7): after each act, start the next. Stop only to
+wait for participants, or when the user interrupts.
 
 ## Input
 
@@ -112,6 +128,9 @@ Dispatch everyone with the last round's turns. Then 6.
   source for each) besides arguing; nothing more to do here.
 - A claim already checked in this workspace (a Done claim subtask, from this debate or an earlier one) is cited
   by its id in the synthesis, not checked again.
+- A claim that only quotes the subject files ("line 71 says …", "the table lists …") you may check yourself by
+  reading the file; say so in the synthesis. Every other claim (numbers from data or results, the code's
+  behaviour, the literature) goes to oracle as below.
 - oracle is not a participant: list the other [claim]s the synthesis will rely on (not every claim), one subtask
   each:
   ```
@@ -150,11 +169,15 @@ After Acts III and 5, the synthesis goes at the end of the draft and the doc:
 **Answer**: <the debate's answer to the question, or "no agreement">
 **Agreed**: <points every participant accepts, with who raised them>
 **Disputed**: <each open point: the positions side by side, who holds which>
-**Facts**: <claims checked: supported, not supported (oracle's verdicts)>
+**Facts**: <claims checked: supported or not, and by whom (oracle, or you for quotes of the subject)>
 **Proposed actions**:
 1. <action> (suggested owner, priority high|medium|low; raised by <name>)
 2. …
 ```
+
+Every proposed action comes from a participant's turn, with who raised it. Never add one yourself: a follow-up you
+think is missing (a final line edit, say) goes in your reply to the user, outside the numbered list, marked as
+yours.
 
 ## 7. The user picks actions
 
@@ -166,7 +189,7 @@ action: `aw new "<action>" -a <owner> --priority <p> -d 'From debate <DEBATE> (<
 
 ## Do not
 
-- Take a side, judge an argument, or reword a turn.
+- Take a side, judge an argument, reword a turn, or add a proposed action of your own.
 - Cut the subject: participants read the files themselves.
 - Create tasks before the user picks the actions.
 - Run more rounds than set, or keep the debate's state anywhere but aw.
