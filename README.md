@@ -163,7 +163,7 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 
 ## Changes
 
-### Unreleased
+### 0.2.0 (2026-12-14)
 
 - `team-writing` skill (grace) and the opencode `/team-writing` command: the team writing loop. Existing text is
   reviewed first; robert's issues and oracle's claims are subtasks of the piece; thoth does a final pass; the user
