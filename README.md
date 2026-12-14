@@ -164,7 +164,7 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 
 ## Changes
 
-### Unreleased
+### 0.3.0 (2026-12-14)
 
 - `/team-writing` for Claude Code and oh-my-pi too. Slash commands have their own source folder, `commands/`
   (one body, settings per harness), and are written for every harness found, updated on each install like the
