@@ -164,6 +164,12 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 
 ## Changes
 
+### 0.6.1 (2026-12-14)
+- `debate` 1.8: turn length is a guide (about 200, then 150 words): participants write a turn once, without
+  counting words or rewriting to shorten it; the moderator appends each act to the transcript with its file tool,
+  not with scripts. The turn prompt no longer says "do not edit any file" next to the instruction to write the turn
+  to one.
+
 ### 0.6.0 (2026-12-14)
 - `debate` 1.4: the moderator may check claims that only quote the subject files itself (others still go to
   oracle), and never adds a proposed action of its own; a follow-up it suggests goes in its reply, marked as its own.

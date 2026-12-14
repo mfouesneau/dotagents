@@ -6,7 +6,7 @@ description: >-
   recommendations); the moderator records every turn, keeps a summary, and writes the transcript and synthesis
   as an aw doc. Proposed actions become tasks only when the user picks them. Use when the user runs /debate or
   asks for a debate, a stress test or several viewpoints on a decision, design or text.
-version: 1.7.0
+version: 1.8.0
 ---
 
 # Debate
@@ -97,7 +97,7 @@ Each is played by a general-purpose subagent with this brief.
 
 ## The turn prompt
 
-Every turn, every act. Limits: Act I 200 words, Act II 150, Act III 150.
+Every turn, every act. Length: about 200 words in Act I, about 150 in Acts II and III, a guide, not a limit.
 
 ```
 Debate <DEBATE>: "<question>". Subject: <files, read them in full yourself | question only>.
@@ -109,10 +109,11 @@ concede, whether your position moved.
 …]
 [Act III: your final position in one line, then your top 2 or 3 recommendations, each concrete enough to act on.]
 Mark each factual claim your argument relies on with [claim].
+Write your turn once, at about the length asked: do not count words, and do not rewrite it to shorten it.
 Record your turn: write it, first line "<name>, <act>.", to .agents-workspace/agents/<name>/debate-<DEBATE>.md
 with your file tool, then aw comment <DEBATE> --file <that path> --by <name> --harness <harness>.
 (<name> is your agent name, or for a named role or persona its name in lowercase with hyphens.)
-Do not edit any file. Return exactly the text of your turn.
+Do not edit any other file, the subject included. Return exactly the text of your turn.
 ```
 
 Named roles and described personas follow the same recording line, under their own name. If a participant
@@ -169,7 +170,8 @@ Debate <in progress (Act II, round 1 of 2) | done>.
 **Transcript**: <doc id>
 ```
 
-and append the act to the draft (`## Act <…>`, one `### <name>` per turn, the turns word for word as posted),
+and append the act to the draft with your file tool, not a script (`## Act <…>`, one `### <name>` per turn, the
+turns word for word as posted; each participant's turn is in its file `debate-<DEBATE>.md`, so read it and paste),
 then `aw doc <doc id> --file <draft> -m 'Act <…>'`. Comment on the task when each act starts and ends, one line.
 
 After Acts III and 5, the synthesis goes at the end of the draft and the doc:
