@@ -5,7 +5,7 @@ description: >-
   reviews and oracle fact-checks in parallel, round after round until nothing is open, then thoth does a final pass
   and the user approves once. Every review issue and every claim is an aw subtask of the piece. Use when the user
   runs /team-writing or asks the team to write, revise or check a piece together. For grace.
-version: 0.2.0
+version: 0.3.0
 ---
 
 # Team writing
@@ -23,7 +23,7 @@ flowchart TD
   R --> C{"2b. open items?"}
   C -- "yes, rounds left" --> W["2c. writer: answer every open item"]
   W --> R
-  C -- "yes, last round" --> U["3. disputes to the user"]
+  C -- "yes, last round" --> U["3. items for the user,<br/>high priority first"]
   C -- no --> T["4. thoth final pass"]
   T --> A["5. user approves"]
 ```
@@ -48,7 +48,11 @@ flowchart TD
    ```
    aw new "Team writing: <file>[#section]" -a grace -l team-writing \
      --ac "Every subtask of this task (its issues and claims) is Done" --ac "Thoth final pass done" \
-     -d "Brief: <brief>. Writer: <writer>. Rounds: <N>. Start: <commit>"
+     -d "Team writing piece.
+   **Brief**: <brief>
+   **Writer**: <writer>; reviewers robert (issues) and oracle (claims); final pass thoth
+   **Rounds**: <N>
+   **Start**: <commit>"
    aw set <PIECE> -s "In Progress"
    ```
 
@@ -59,24 +63,38 @@ answers them (2c). Existing text: round 1 starts with the review. No text yet (a
 the writer writes a first draft before round 1, with the brief and no items.
 
 Items are subtasks of the piece (`<PIECE>.1`, `<PIECE>.2`, …), labelled `issue` (robert) or `claim` (oracle),
-plus `round-<k>` for the round that raised them. Their status is the state of the discussion:
+plus `round-<k>` for the round that raised them. The assignee is who must act next; the status says whether they
+are on it. An item is handed over by reassigning it.
 
-| Status | Means | Set by |
-|---|---|---|
-| To Do | open, the writer must act | robert, oracle |
-| In Progress | the writer changed the text or answered; the reviewer must judge | writer |
-| Done | the reviewer accepts | robert, oracle |
-| Help Needed | still disputed after the last round: the user decides | you |
+| Status | Means |
+|---|---|
+| To Do | waiting on its assignee: the writer (to change or answer) or the reviewer (to judge the answer) |
+| In Progress | its assignee is working on it now; every agent sets this before it starts on an item |
+| Done | the reviewer accepts it |
+| Help Needed | open after the last round: the user decides (3) |
+
+The reviewer of an issue is robert, of a claim oracle.
+
+**Readable records.** Every description and comment is Markdown with one field per line, in one quoted argument
+(line breaks inside the quotes). The first line is a plain sentence: aw puts the harness name in front of it, so
+never start with a heading or a list.
+
+**Progress on the piece.** Comment on `<PIECE>` when each phase starts and ends, one or two lines, so the user can
+follow from the piece alone, for example:
+`aw comment <PIECE> "Round 2 review started: robert (issues .7, .8), oracle (claims .13 to .15)."` and
+`aw comment <PIECE> "Round 2 review done: 3 accepted, 1 reopened, 2 new (.16, .17)."`
 
 ### 2a. Review: robert and oracle, in parallel
 
-Before dispatching oracle, list the claims yourself: read the text (round 1: all of it, or the section; later rounds: what the writer
-changed since the last review, `git diff`) and pick each sentence that states a checkable fact: a number, a result, a
-citation, a property of the code or data, a statement about the literature. One subtask per claim, no judgement:
+Before dispatching oracle, list the claims yourself: read the text (round 1: all of it, or the section; later
+rounds: what the writer changed since the last review, `git diff`) and pick each sentence that states a checkable
+fact: a number, a result, a citation, a property of the code or data, a statement about the literature. One
+subtask per claim, no judgement:
 
 ```
-aw new "Claim: <few words>" -p <PIECE> -a oracle -l claim,round-<k> \
-  -d "<file>, section <heading>: \"<the sentence, quoted>\""
+aw new "Claim: <few words>" -p <PIECE> -a oracle -l claim,round-<k> -d "Claim to check.
+**Where**: <file>, section <heading>
+**Text**: \"<the sentence, quoted>\""
 ```
 
 Then dispatch both in the same turn.
@@ -85,24 +103,35 @@ Robert:
 ```
 Piece: <PIECE> <file>[#section]. Round <k> of <N>. Review the current text (argument, method, clarity, what is
 missing) with your astro-peer-review framework. Issues are aw subtasks, not a review thread file.
-1. Items waiting on you (In Progress, label issue): <ids>. Read the writer's comment and the text. Accept:
-   aw set <id> -s Done -m "<why>" --by robert. Not resolved: aw comment <id> "<why not>" --by robert, then
-   aw set <id> -s "To Do" --by robert.
+Write every description and comment with one field per line, starting with a plain sentence.
+1. Answers to judge (assigned to you, To Do, label issue): <ids>. For each: aw set <id> -s "In Progress"
+   --by robert, read the writer's comment and the text, then
+   - accepted: aw set <id> -s Done -m "<why>" --by robert
+   - not resolved: aw comment <id> "Not resolved.
+     **Why**: <…>
+     **Still needed**: <…>" --by robert, then aw set <id> -a <writer> -s "To Do" --by robert
 2. New issues, one subtask each, only what matters:
    aw new "<issue in a few words>" -p <PIECE> -a <writer> -l issue,round-<k> --priority high|medium|low \
-     -d "Where: <section>, \"<quoted words>\". Problem: <…>. Suggested change: <…>" --by robert
+     -d "Review issue.
+   **Where**: <section>, \"<quoted words>\"
+   **Problem**: <…>
+   **Suggested change**: <…>" --by robert
+   Same question as an open item: comment on that item instead of opening a new one.
 Do not edit the file. Return: counts (accepted, reopened, new) and the new ids.
 ```
 
-Oracle (impartial: it gets the claims and where they are, never the writer's reasoning or comments):
+Oracle (impartial: it gets the claims and where they are, never the writer's reasoning or robert's review):
 ```
-Check these claims: <ids>. Read each with aw show <id>; the claim and its place are in the description.
-Check against the sources it depends on: project files (data, results, code), references, the literature.
-Supported: aw set <id> -s Done -m "<source: file and line, or reference>" --by oracle.
-Not supported or wrong: aw comment <id> "<what the source says, with the source>" --by oracle, then
-  aw set <id> -a <writer> -s "To Do" --by oracle.
-Cannot be checked: same as not supported, saying what source is missing.
-Also judge the writer's answers on claims waiting on you (In Progress, label claim): <ids>.
+Claims to check (assigned to you, To Do, label claim): <ids>. For each: aw set <id> -s "In Progress"
+--by oracle, then read it with aw show <id> (the claim and its place are in the description; for a claim the
+writer answered, judge the answer too). Check against the sources it depends on: project files (data,
+results, code), references, the literature. Write every comment with one field per line, starting with a
+plain sentence.
+- Supported: aw set <id> -s Done -m "Supported. Source: <file and line, or reference>" --by oracle
+- Wrong, not supported, or cannot be checked: aw comment <id> "Claim <wrong | not supported | not checkable>.
+  **Source**: <file and line, or reference; or the source that is missing>
+  **Source says**: <…>" --by oracle, then
+  aw set <id> -a <writer> -s "To Do" --priority <high if wrong, medium otherwise> --by oracle
 Do not edit the file. Return: one line per claim (id, verdict, source).
 ```
 
@@ -117,37 +146,64 @@ whatever their status, do not count. Open = any status but Done.
 
 ### 2c. Writer
 
-Dispatch the writer with the open items (for the first draft, before round 1: the brief, items "none (first
-draft)"):
+Dispatch the writer with the open items assigned to it (for the first draft, before round 1: the brief, items
+"none (first draft)"):
 
 ```
 Piece: <PIECE> <file>[#section]. Round <k> of <N>. Brief: <brief>.
 Write directly in the file[, inside section "<section>" only]. Follow writing-style-guardrails.
-Open items for you: <ids, or "none (first draft)">. Read each: aw show <id>.
-For each: change the text, or argue that it should stay. Then
-  aw comment <id> "<what you changed, quoting the new sentence; or why it stays>" --by <you>
-  aw set <id> -s "In Progress" --by <you>
-Do not create, close or reassign items. Do not commit.
+Items for you (assigned to you, To Do): <ids, or "none (first draft)">. Read each: aw show <id>.
+For each: aw set <id> -s "In Progress" --by <you>, then change the text or argue that it should stay, then
+  aw comment <id> "<Changed. | Kept.>
+  **New text**: \"<the new sentence, quoted>\"   (or **Why it stays**: <…>)" --by <you>
+  aw set <id> -a <robert for an issue, oracle for a claim> -s "To Do" --by <you>
+Do not create or close items. Do not commit.
 Return: the items you handled (one line each) and any section you rewrote.
 ```
 
-## 3. Disputes to the user
+## 3. Items for the user
 
-For each item still open after the last round, `aw comment <id>`, then `aw set <id> -s "Help Needed" -m "decide:
-<the question>"`. The comment depends on the item:
+After the last round, every item still open goes to the user, whether the writer answered it or not.
 
-- answered by the writer and not accepted (a dispute): both positions side by side, the writer's last answer and
-  the reviewer's last reason, one line each;
-- raised in the last review, never seen by the writer: "new in round <N>, not answered", with the reviewer's
-  reason. Set the piece `Help Needed` too and tell the user which items wait on them. When the user has decided
-(Done, or a comment saying what to do), run one more writer pass and review for the items they sent back, then go on.
+1. Group items that ask the same question: keep the first as the one to answer; on each other one, comment
+   "Same question as <id>; answer there." and set it Done.
+2. On each remaining item, `aw comment <id>` with the two positions, one field per line:
+   ```
+   Open after round <N>.
+   **Writer**: <last answer; or "not seen: raised in the last review">
+   **Reviewer**: <last reason>
+   ```
+   then `aw set <id> -s "Help Needed" -m "decide: <the question>"`.
+3. One comment on the piece that lists what needs the user, highest priority first (high, medium, low, none):
+   ```
+   aw comment <PIECE> "Your decision is needed on <n> items; round limit (<N>) reached.
+   Answer each, then tell grace: continue <PIECE>.
+
+   **1. <the question in plain words>** (<priority>; <ids>)
+   - Context: <where in the text, what is at stake, one or two sentences>
+   - Writer: <position, or not seen>
+   - Reviewer: <position>
+   - Options: (a) <option>: <what happens next>; (b) <option>: <what happens next>
+   - Answer: aw comment <id> \"<a or b, and any note>\" --by user
+
+   **2. …**
+
+   Done so far: <rounds run>; <n> items accepted, <n> merged as duplicates." --by grace
+   ```
+4. `aw set <PIECE> -s "Help Needed" -m "<n> decisions listed in the last comment"`, and give the same list in
+   your reply.
+
+When the user asks to continue: read their answers (comments on the items, or items they set Done), reassign the
+items that need a change to the writer (To Do), and run one more writer pass and review for those items only,
+whatever the round limit. Items still open after it go back to the user the same way.
 
 ## 4. Thoth final pass
 
 ```
 Piece: <PIECE> <file>[#section]. Final pass: apply writing-style-guardrails and any journal or house rules the
 brief names, directly in the file. Change wording only, never a number, claim, citation or meaning.
-Record: aw comment <PIECE> "<what you changed>" --by thoth. Do not commit.
+Record: aw comment <PIECE> "Thoth final pass.
+**Changes**: <kinds of change and how many>" --by thoth. Do not commit.
 Return: the kinds of change and how many.
 ```
 
@@ -157,8 +213,10 @@ Check that no number or citation changed (`git diff` on the thoth pass), then ti
 ## 5. The user approves
 
 ```
-aw set <PIECE> -s "Help Needed" --summary "<rounds run; items raised, accepted, decided by you; files>" \
-  -m "ready for your approval: git diff <start> -- <file>"
+aw set <PIECE> -s "Help Needed" --summary "Team writing done.
+**Rounds**: <n>
+**Items**: <n> issues, <n> claims; <n> accepted, <n> decided by you, <n> merged
+**Change**: git diff <start> -- <file>" -m "ready for your approval"
 ```
 
 Reply to the user: the result, rounds used, items by kind and outcome, and how to see the change (the diff
@@ -169,5 +227,6 @@ Never commit for the user.
 
 - Write, review or fact-check yourself; list claims without judging them.
 - Give oracle the writer's reasoning or robert's review.
-- Close an item that its reviewer did not accept; set Help Needed instead, after the last round.
+- Close an item that its reviewer did not accept (a duplicate merged in 3 is the one exception); after the
+  last round it goes to the user.
 - Run more rounds than the user set, or keep loop state anywhere but aw.

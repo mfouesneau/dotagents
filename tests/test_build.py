@@ -33,9 +33,10 @@ class Home(unittest.TestCase):
 class TestBuild(Home):
     def test_every_persona_for_every_harness(self):
         files = build.build()
-        names = {p.stem for p in (ROOT / "personas").glob("*.md")}
+        names = {p.stem for p in (ROOT / "personas").glob("*.md") if not p.name.startswith("_")}
         self.assertEqual(set(files), {(h, n) for h in build.HARNESSES for n in names})
         self.assertTrue(all(build.MARK in text for text in files.values()))
+        self.assertTrue(all("## Shell commands" in text for text in files.values()))  # personas/_shared.md
 
     def test_no_harness_found_installs_skills_only(self):
         out = self.run_build()

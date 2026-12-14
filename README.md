@@ -57,7 +57,8 @@ python3 build.py --install --harness claude-code omp --opencode-dir /path/to/tes
 python3 -m unittest discover tests      # tests
 ```
 
-Edit `personas/`, `skills/` and `opencode/`, never the installed copies: the next install overwrites agents and
+`personas/_shared.md` is appended to every agent's prompt (rules for all agents, such as one shell command per
+call). Edit `personas/`, `skills/` and `opencode/`, never the installed copies: the next install overwrites agents and
 skills.
 
 ## A persona
@@ -166,9 +167,16 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 
 - `team-writing` skill (grace) and the opencode `/team-writing` command: the team writing loop. Existing text is
   reviewed first; robert's issues and oracle's claims are subtasks of the piece; thoth does a final pass; the user
-  approves.
+  approves. Hand-overs go by reassigning, In Progress means an agent is on the item, records are one field
+  per line, and grace lists what needs the user on the piece, highest priority first.
 - Every agent may `cd` in the shell (opencode): a `cd <dir> && …` chain was denied as a whole; the rest of the
   chain is still checked.
+- `personas/_shared.md`, appended to every agent's prompt: one shell command per call, no `echo` separators or
+  needless `cd` (a chain is denied when one command in it is not allowed).
+- Read-only shell commands can no longer write through a redirect (`cat x > file` ran under the `cat *` rule):
+  `*>*` is denied after the read-only allows.
+- The same for the other ways a read-only command can change files or run programs: `find -delete/-exec/-ok/
+  -fprint/-fls`, `rg --pre`, `git branch` delete/rename/copy, `git diff --output`.
 
 ### 0.1.1 (2026-12-14)
 

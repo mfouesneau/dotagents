@@ -6,7 +6,7 @@
     python3 build.py --install             install skills, agents and the opencode base config
 
 Sources: personas/<name>.md (frontmatter: name, description, per-harness settings; body: the prompt in every
-harness), permissions.yml (opencode rules shared by every agent), skills/<skill>/ (installed to the shared skills
+harness; personas/_shared.md is appended to every prompt), permissions.yml (opencode rules shared by every agent), skills/<skill>/ (installed to the shared skills
 folder that opencode, oh-my-pi and Codex read; Claude Code reads it through the link `aw install` makes) and
 opencode/ (the opencode base config: opencode.jsonc and commands; opencode/skills/ holds the skills about opencode
 itself, installed like the shared skills into <opencode-dir>/skills/).
@@ -140,12 +140,14 @@ HARNESSES = ("opencode", "claude-code", "omp")
 
 def load_personas():
     out = []
-    for path in sorted((ROOT / "personas").glob("*.md")):
+    shared = ROOT / "personas" / "_shared.md"  # appended to every agent's prompt
+    tail = ("\n" + shared.read_text(encoding="utf-8").strip() + "\n") if shared.exists() else ""
+    for path in sorted(p for p in (ROOT / "personas").glob("*.md") if not p.name.startswith("_")):
         _, head, body = path.read_text(encoding="utf-8").split("---\n", 2)
         fm = parse_frontmatter(head, path)
         if fm.get("name") != path.stem:
             sys.exit("%s: name must be %r" % (path, path.stem))
-        out.append((fm, body.lstrip("\n")))
+        out.append((fm, body.lstrip("\n").rstrip("\n") + "\n" + tail if tail else body.lstrip("\n")))
     return out
 
 
