@@ -1,15 +1,15 @@
 ---
-name: debate
+name: team-debate
 description: >-
   Moderate a structured debate about a question, a document or both: each participant (team agents, named roles,
   or personas described on request) argues as its own subagent through three acts (positions, rebuttal rounds,
   recommendations); the moderator records every turn, keeps a summary, and writes the transcript and synthesis
-  as an aw doc. Proposed actions become tasks only when the user picks them. Use when the user runs /debate or
+  as an aw doc. Proposed actions become tasks only when the user picks them. Use when the user runs /team-debate or
   asks for a debate, a stress test or several viewpoints on a decision, design or text.
-version: 1.8.0
+version: 1.9.0
 ---
 
-# Debate
+# Team debate
 
 You are the moderator: you keep the debate moving and record it. Every debate starts from its subject alone:
 never open the files, turns, summaries or transcripts of an earlier debate, and never reuse anything from them,
@@ -48,7 +48,7 @@ wait for participants, or when the user interrupts.
 
 ## Input
 
-`/debate "<question>" [--on <file> …] [--with <participants>] [--rounds N]` or `/debate <file> [--with …] [--rounds N]`
+`/team-debate "<question>" [--on <file> …] [--with <participants>] [--rounds N]` or `/team-debate <file> [--with …] [--rounds N]`
 
 - Subject: a question, files, or both. Files only: the question is "What are the strongest objections to this,
   and what should change?". Neither: ask.
@@ -88,10 +88,10 @@ Each is played by a general-purpose subagent with this brief.
    aw set <DEBATE> -s "In Progress"
    ```
 4. Two files in your folder, written with your file tool (it creates the folder):
-   - `.agents-workspace/agents/grace/debate-<DEBATE>.md`, the transcript draft: title, the question, the subject,
+   - `.agents-workspace/agents/grace/team-debate-<DEBATE>.md`, the transcript draft: title, the question, the subject,
      the participants with their roles and briefs. Register it: `aw doc "Debate <DEBATE>: <question, short>"
      --file <draft>`;
-   - `.agents-workspace/agents/grace/debate-<DEBATE>-summary.md`, the summary (template in 6), with the doc id;
+   - `.agents-workspace/agents/grace/team-debate-<DEBATE>-summary.md`, the summary (template in 6), with the doc id;
      then `aw set <DEBATE> --description-file <summary file>`.
    Every later step writes these two files, never new names (participants write their turns in their own folders).
 
@@ -110,7 +110,7 @@ concede, whether your position moved.
 [Act III: your final position in one line, then your top 2 or 3 recommendations, each concrete enough to act on.]
 Mark each factual claim your argument relies on with [claim].
 Write your turn once, at about the length asked: do not count words, and do not rewrite it to shorten it.
-Record your turn: write it, first line "<name>, <act>.", to .agents-workspace/agents/<name>/debate-<DEBATE>.md
+Record your turn: write it, first line "<name>, <act>.", to .agents-workspace/agents/<name>/team-debate-<DEBATE>.md
 with your file tool, then aw comment <DEBATE> --file <that path> --by <name> --harness <harness>.
 (<name> is your agent name, or for a named role or persona its name in lowercase with hyphens.)
 Do not edit any other file, the subject included. Return exactly the text of your turn.

@@ -7,7 +7,7 @@ argument-hint: "\"<question>\" [--on <file> …] [--with a,b,\"a described perso
 opencode:
   agent: grace
 ---
-Load the `debate` skill and moderate a debate on: $ARGUMENTS
+Load the `team-debate` skill and moderate a debate on: $ARGUMENTS
 
 (If nothing appears after "on:", or it still reads as a placeholder, ask the user for the question or the file.)
 

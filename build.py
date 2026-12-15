@@ -37,7 +37,7 @@ from pathlib import Path
 
 import re
 
-VERSION = "0.6.1"  # set by tools/release.py
+VERSION = "0.7.0"  # set by tools/release.py
 
 
 def _scalar(text):
@@ -357,17 +357,36 @@ def install(files, args):
         foreign = dest.exists() and not ours
         skill_plan.append((src, dest, foreign, "%-11s %s%s" % ("skill", dest, "  (replaces a folder not made here: "
                                                                                "backed up)" if foreign else "")))
+    # retired: what an earlier dotagents installed (it carries the marker) and this one no longer ships
+    retire = []
+    for h in args.harness:
+        for sub in ("agents", "commands"):
+            folder = targets[h] / sub
+            for f in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+                if (h, "%s/%s" % (sub, f.name)) in files or f.is_symlink() or not f.is_file():
+                    continue  # still shipped, or a link (never ours)
+                if any(m in f.read_text(encoding="utf-8", errors="replace") for m in (MARK,) + LEGACY_MARKS):
+                    retire.append((f, "%-11s %s  (no longer in dotagents: moved to the backup)" % ("retired", f)))
+    for src_dir, dest_dir in skill_sources:
+        shipped = {p.name for p in src_dir.iterdir()} if src_dir.is_dir() else set()
+        for d in sorted(dest_dir.iterdir()) if dest_dir.is_dir() else []:
+            if d.is_dir() and d.name not in shipped and any((d / m).exists() for m in (SKILL_MARK,) + LEGACY_SKILL_MARKS):
+                retire.append((d, "%-11s %s  (no longer in dotagents: moved to the backup)" % ("retired", d)))
     config_plan, config_kept = config_changes(args)
     for line in config_kept:
         print("  " + line)
-    if not plan and not skill_plan and not config_plan:
+    if not plan and not skill_plan and not config_plan and not retire:
         print("everything is installed and up to date")
         return
     print("would install:" if args.dry_run else "installing:")
-    for *_, line in plan + skill_plan + config_plan:
+    for *_, line in plan + skill_plan + config_plan + retire:
         print("  " + line)
     if args.dry_run:
         return
+    for path, _ in retire:  # beside its folder, never inside it (a harness would still load it there)
+        backup = path.parent.parent / (".backup-dotagents-" + stamp) / path.parent.name
+        backup.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path), str(backup / path.name))
     for src, dest, replace, _ in config_plan:
         dest.parent.mkdir(parents=True, exist_ok=True)
         if replace:  # beside the opencode folder, never inside it (opencode loads commands/*.md)

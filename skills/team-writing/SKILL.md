@@ -5,7 +5,7 @@ description: >-
   reviews and oracle fact-checks in parallel, round after round until nothing is open, then thoth does a final pass
   and the user approves once. Every review issue and every claim is an aw subtask of the piece. Use when the user
   runs /team-writing or asks the team to write, revise or check a piece together. For grace.
-version: 0.5.0
+version: 0.6.0
 ---
 
 # Team writing
@@ -18,7 +18,9 @@ approval; stop only to wait for agents or for the user.
 
 ```mermaid
 flowchart TD
-  S["1. set up: piece task, writer, start commit"] --> E{"text exists?"}
+  S["1. set up: piece task, writer, start commit"] --> F{"--from a review?"}
+  F -- "yes: its points are the first items" --> W
+  F -- no --> E{"text exists?"}
   E -- no --> D["writer: first draft"]
   D --> R
   E -- yes --> R["2a. robert: issues ∥ oracle: claims"]
@@ -32,11 +34,15 @@ flowchart TD
 
 ## Input
 
-`/team-writing <file>[#<section heading>] [--rounds N|unlimited] [--writer hypatia|maestro|jarvis] [brief]`
+`/team-writing <file>[#<section heading>] [--rounds N|unlimited] [--writer hypatia|maestro|jarvis]
+[--from <review task | file>] [brief]`
 
 - No file: ask for it. A section: every agent works inside that section only.
 - Rounds: 3 by default. Brief: what the user wants (new draft, revision, audience, length); none means "revise for
   correctness and clarity".
+- `--from`: start from a review that already exists, so the writer answers it first (set-up step 5):
+  - a review task (`/team-review` made it): its open issues and claims;
+  - a file with an outside review (a journal's referee report, co-authors' comments): its points.
 
 ## 1. Set up
 
@@ -57,6 +63,16 @@ flowchart TD
    **Start**: <commit>'
    aw set <PIECE> -s "In Progress"
    ```
+5. With `--from`, the given review becomes the writer's first items, and the loop starts with the writer (2c)
+   instead of a review; rounds count from the review that follows.
+   - A review task `<REVIEW>`: every open subtask (not Done) is taken over: `aw set <id> -a <writer> -s "To Do"`
+     and `aw comment <id> 'Taken into team writing <PIECE>.'`. Write `**From**: <REVIEW>` into the piece
+     description. These items count as the piece's own from now on (2b); robert judges the answers on issues,
+     oracle on claims, as usual.
+   - A file: one issue subtask under the piece per point of the outside review, quoted, no judgement:
+     `aw new '<point in a few words>' -p <PIECE> -a <writer> -l issue,external -d 'Outside review point.
+     **Source**: <file>, point <n>
+     **Text**: "<the point, quoted>"'`. Robert judges the writer's answers to them.
 
 ## 2. One round (k = 1, 2, …)
 
@@ -139,8 +155,9 @@ Do not edit the file. Return: one line per claim (id, verdict, source).
 
 ### 2b. Open items?
 
-`aw list --json`, keep only this piece's subtasks: ids that start with `<PIECE>.`. Other tasks in the project,
-whatever their status, do not count. Open = any status but Done.
+`aw list --json`, keep only this piece's subtasks: ids that start with `<PIECE>.`, plus, with `--from <REVIEW>`,
+the review subtasks taken over in set-up step 5. Other tasks in the project, whatever their status, do not count.
+Open = any status but Done.
 
 - Nothing open: go to 4.
 - Open and k < N: 2c, then the next round (2a).

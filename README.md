@@ -113,7 +113,8 @@ Claude Code subagents get only a tool list (`claude.tools`), without per-path or
 |---|---|
 | `orchestrate-tasks` | grace: plan as aw tasks, dispatch, check, record |
 | `team-writing` | grace: the writing loop behind `/team-writing` (writer, robert and oracle in rounds, issues and claims as aw subtasks, thoth, your approval) |
-| `debate` | grace: the moderator behind `/debate` (team agents, named roles or described personas argue in three acts; transcript, synthesis and proposed actions as an aw doc) |
+| `team-review` | grace: the review behind `/team-review` (robert, jarvis when asked, oracle on claims; robert's referee report cleaned up by thoth, as an aw doc; findings stay open for `/team-writing --from`) |
+| `team-debate` | grace: the moderator behind `/team-debate` (team agents, named roles or described personas argue in three acts; transcript, synthesis and proposed actions as an aw doc) |
 | `astro-peer-review` | robert: critique framework, checklist, report format |
 | `astro-review-threads` | robert: follow-up reviews, threads, co-author feedback |
 | `astro-writing-reference` | hypatia: drafting modes, units, ADS, macros, referee responses, review loop |
@@ -148,7 +149,7 @@ opencode):
 | `command-creator` | write new opencode slash commands |
 
 Not here: `opencode-skill-creator` is installed and updated by its plugin, which the base config lists (opencode
-loads it at startup and the plugin puts the skill in `~/.config/opencode/skills/`). `debate_orchestrator` was replaced by the `debate` skill.
+loads it at startup and the plugin puts the skill in `~/.config/opencode/skills/`). `debate_orchestrator` was replaced by the `team-debate` skill.
 
 `brainstorming`, `writing-plans` and `verification-before-completion` are adapted from
 [superpowers](https://github.com/obra/superpowers) (MIT); each folder has its `ORIGIN.md` (source commit and what
@@ -163,6 +164,16 @@ Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the 
 `tools/release.py --check` (run by the tests) fails when a release file is out of date.
 
 ## Changes
+
+### 0.7.0 (2026-12-15)
+- `/debate` is now `/team-debate` (skill `team-debate`), like `/team-writing`.
+- `/team-review` (skill `team-review`): one review pass without edits. robert reviews (jarvis when named), oracle
+  checks the claims, robert writes a referee report and thoth cleans it up (an aw doc). Findings are unassigned
+  subtasks of the review task; grace suggests other reviews worth having.
+- `/team-writing --from <review task | file>`: start from an existing review (`/team-review`) or an outside one (a
+  journal's referee report, co-authors' comments); the writer answers it first.
+- Install moves what an earlier dotagents installed and this one no longer ships (agents, commands, skills with
+  the marker) to the backup folder, so a renamed command does not linger under its old name.
 
 ### 0.6.1 (2026-12-14)
 - `debate` 1.8: turn length is a guide (about 200, then 150 words): participants write a turn once, without
