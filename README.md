@@ -159,11 +159,29 @@ The workspace skill (`agents-workspace`) comes from [aw](https://github.com/mfou
 
 ## Releasing
 
-Add the version's section below, run `python3 tools/release.py X.Y.Z` (sets the version in `build.py` and
-`install.sh`, rewrites `SHA256SUMS`), run the tests, commit, then `git tag vX.Y.Z && git push && git push --tags`.
-`tools/release.py --check` (run by the tests) fails when a release file is out of date.
+Write each change under "### Unreleased" below as you make it. Then:
+
+```bash
+python3 tools/release.py X.Y.Z      # names the changelog section, sets the version in build.py and install.sh,
+                                    # rewrites SHA256SUMS, runs the tests
+git add -A && git commit -m "dotagents X.Y.Z"
+python3 tools/release.py --tag      # tags vX.Y.Z, or refuses and changes nothing
+git push && git push --tags
+```
+
+`--tag` refuses on uncommitted changes, out-of-date release files, a version with no changelog section, an
+existing tag or failing tests. It never commits or pushes. `tools/release.py --check` (run by the tests) fails when
+a release file is out of date.
 
 ## Changes
+
+### 0.8.0 (2026-12-15)
+- `tools/release.py --tag`: tags the release only on a clean, committed tree with up-to-date release files, a
+  changelog section and passing tests; never commits or pushes. `release.py X.Y.Z` now also runs the tests and
+  says what comes next.
+- `git branch` is allowed only in the forms that list (`git branch`, `-a`, `-r`, `-v`, `--list`, `--show-current`,
+  `--contains`, `--merged`, `--no-merged`): `git branch <name>` created a branch. The same in the opencode base
+  config's baseline.
 
 ### 0.7.0 (2026-12-15)
 - `/debate` is now `/team-debate` (skill `team-debate`), like `/team-writing`.

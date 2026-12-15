@@ -37,7 +37,7 @@ from pathlib import Path
 
 import re
 
-VERSION = "0.7.0"  # set by tools/release.py
+VERSION = "0.8.0"  # set by tools/release.py
 
 
 def _scalar(text):

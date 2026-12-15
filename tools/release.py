@@ -5,13 +5,18 @@
     python3 tools/release.py 0.2.0     set a new version first (build.py VERSION, the README changelog's
                                        "### Unreleased" heading becomes "### 0.2.0 (<today>)"), then rewrite
     python3 tools/release.py --check   exit 1 and list what is out of date (the tests run this)
+    python3 tools/release.py --tag     tag the release: only on a clean, committed tree whose release files are
+                                       up to date and whose tests pass; never commits or pushes
 
 Kept in step: the version pinned in install.sh (= VERSION in build.py) and SHA256SUMS, the checksums of every file
 in the repo (git ls-files: tracked and new, not ignored), which install.sh checks after downloading a release.
 
-To release: write the changes under "### Unreleased" in the README changelog as you go, run
-`python3 tools/release.py X.Y.Z` (it names that section and refuses when the version has no changelog entry), run
-the tests, commit, then `git tag vX.Y.Z && git push && git push --tags`. install.sh downloads the tag's archive.
+To release: write the changes under "### Unreleased" in the README changelog as you go, then
+    python3 tools/release.py X.Y.Z          (names that section, sets the version, runs the tests)
+    git add -A && git commit -m "…"         (yourself)
+    python3 tools/release.py --tag          (tags vX.Y.Z, or refuses and changes nothing)
+    git push && git push --tags             (yourself)
+install.sh downloads the tag's archive.
 --check also fails when the current version has no changelog section.
 """
 
@@ -61,7 +66,47 @@ def wanted():
     return files
 
 
+def run_tests():
+    r = subprocess.run([sys.executable, "-m", "unittest", "discover", "tests"], cwd=str(ROOT),
+                       capture_output=True, text=True)
+    return r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-1:]
+
+
+def git(*args):
+    return subprocess.run(["git"] + list(args), cwd=str(ROOT), capture_output=True, text=True)
+
+
+def tag():
+    """Tag v<VERSION> on HEAD, or refuse with the reason and change nothing."""
+    v = version()
+    problems = []
+    if git("status", "--porcelain").stdout.strip():
+        problems.append("uncommitted changes: commit the release first")
+    if any((ROOT / rel).read_text(encoding="utf-8") != text if (ROOT / rel).exists() else True
+           for rel, text in wanted().items()):
+        problems.append("release files out of date: run python3 tools/release.py %s" % v)
+    if not re.search(r"(?m)^### %s \(" % re.escape(v), (ROOT / "README.md").read_text(encoding="utf-8")):
+        problems.append("no changelog section for %s" % v)
+    if git("rev-parse", "-q", "--verify", "refs/tags/v%s" % v).returncode == 0:
+        problems.append("tag v%s already exists" % v)
+    if not problems:
+        ok, last = run_tests()
+        if not ok:
+            problems.append("tests fail: " + " ".join(last))
+    if problems:
+        print("not tagged:\n  " + "\n  ".join(problems))
+        return 1
+    r = git("tag", "v%s" % v)
+    if r.returncode:
+        print("not tagged: " + r.stderr.strip())
+        return 1
+    print("tagged v%s at %s. Push when ready: git push && git push --tags" % (v, git("rev-parse", "--short", "HEAD").stdout.strip()))
+    return 0
+
+
 def main(argv):
+    if "--tag" in argv:
+        return tag()
     check = "--check" in argv
     new = [a for a in argv if not a.startswith("-")]
     if new:
@@ -93,6 +138,13 @@ def main(argv):
         print("dotagents %s: release files are up to date" % version())
         return 0
     print("dotagents %s: %s" % (version(), ("updated " + ", ".join(stale)) if stale else "nothing to update"))
+    if new:
+        ok, last = run_tests()
+        if not ok:
+            print("tests fail: %s\nfix them before committing the release" % " ".join(last))
+            return 1
+        print("tests pass. Next: commit (git add -A && git commit -m \"dotagents %s\"), "
+              "then python3 tools/release.py --tag" % new[0])
     return 0
 
 
